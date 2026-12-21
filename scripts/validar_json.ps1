@@ -161,6 +161,21 @@ try {
               }
             }
           }
+          if ($null -ne $b.equipos -and $null -ne $pz.jugadores) {
+            $boardNames = New-Object System.Collections.Generic.HashSet[string]
+            foreach ($pj in @($pz.jugadores)) {
+              if (-not [string]::IsNullOrWhiteSpace([string]$pj.nombre)) {
+                [void]$boardNames.Add([string]$pj.nombre)
+              }
+            }
+            foreach ($eq in @($b.equipos)) {
+              foreach ($nm in @($eq.jugadores)) {
+                if (-not $boardNames.Contains([string]$nm)) {
+                  $errors.Add("[$($b.id)] jugador '$nm' en equipos ('$($eq.nombre)') no aparece en pizarra.jugadores.")
+                }
+              }
+            }
+          }
           if ($null -eq $pz.pasos -or @($pz.pasos).Count -eq 0) {
             $errors.Add("[$($b.id)] pizarra.pasos vacío.")
           } else {
@@ -171,9 +186,18 @@ try {
               if ($null -ne $p.balon) {
                 Test-Coord $p.balon "$ctx balon"
               }
+              $stepPlayerIds = New-Object System.Collections.Generic.HashSet[string]
               if ($null -ne $p.posiciones) {
                 foreach ($prop in $p.posiciones.PSObject.Properties) {
+                  [void]$stepPlayerIds.Add([string]$prop.Name)
                   Test-Coord $prop.Value "$ctx jugador $($prop.Name)"
+                }
+              }
+              if ($null -ne $pz.jugadores) {
+                foreach ($pj in @($pz.jugadores)) {
+                  if (-not $stepPlayerIds.Contains([string]$pj.id)) {
+                    $errors.Add("${ctx}: falta coordenada para pizarra.jugadores '$($pj.id)' ($($pj.nombre)).")
+                  }
                 }
               }
               if ($null -ne $p.flechas) {

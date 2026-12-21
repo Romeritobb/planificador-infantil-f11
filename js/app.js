@@ -298,13 +298,17 @@
     return 1;
   }
 
-  function mapSlotsToPlayers(slots, poolPlayers) {
+  function assignSlotsFromPool(slots, poolPlayers) {
     const remaining = poolPlayers.slice();
     const assigned = new Map();
+    const unassignedSlots = [];
 
-    // Primera pasada: coincidencia exacta de posición/afinidad
+    // Coincidencia greedy por afinidad de posición
     for (const slot of slots) {
-      if (remaining.length === 0) break;
+      if (remaining.length === 0) {
+        unassignedSlots.push(slot);
+        continue;
+      }
       let bestIdx = 0;
       let bestScore = -1;
       for (let i = 0; i < remaining.length; i++) {
@@ -326,16 +330,7 @@
       });
     }
 
-    // Fichas sin jugador disponible (por bajas) se ocultan en la pizarra
-    for (const slot of slots) {
-      if (!assigned.has(slot.id)) {
-        assigned.set(slot.id, {
-          ...slot,
-          oculto: true
-        });
-      }
-    }
-    return assigned;
+    return { assigned, unassignedSlots, leftoverPlayers: remaining };
   }
 
   function buildLiveTaskMapping(block) {
@@ -380,40 +375,71 @@
     const fieldB = origJug.filter((j) => j.equipo === 'B');
     const fieldC = origJug.filter((j) => j.equipo === 'C');
 
-    // Porteros presentes primero
-    const gkMap = mapSlotsToPlayers(gkSlots, porPresentes);
-    for (const [k, v] of gkMap.entries()) assignedById.set(k, v);
+    // Porteros presentes primero solo si la tarea tiene fichas de portero
+    const usedGkNames = new Set();
+    if (gkSlots.length > 0) {
+      const gkRes = assignSlotsFromPool(gkSlots, porPresentes);
+      for (const [k, v] of gkRes.assigned.entries()) {
+        assignedById.set(k, v);
+        usedGkNames.add(v.nombre);
+      }
+      for (const slot of gkRes.unassignedSlots) {
+        assignedById.set(slot.id, { ...slot, oculto: true });
+      }
+    }
 
-    const usedGkIds = new Set(Array.from(gkMap.values()).filter((x) => !x.oculto).map((x) => x.nombre));
-    const fieldOnly = (list) => list.filter((p) => !(p.linea === 'POR' && usedGkIds.has(p.nombre)));
+    // En tareas sin porteros (gkSlots === 0), excluir POR para no desplazar jugadores de campo
+    const fieldOnly = (list) => list.filter((p) => (
+      gkSlots.length === 0
+        ? p.linea !== 'POR'
+        : !(p.linea === 'POR' && usedGkNames.has(p.nombre))
+    ));
 
     const poolA = fieldOnly(byColor.get('A') || []);
     const poolB = fieldOnly(byColor.get('B') || []);
     const poolC = fieldOnly(byColor.get('C') || []);
 
+    const unassignedSlots = [];
+    const leftoverPlayers = [];
+    const record = (res) => {
+      for (const [k, v] of res.assigned.entries()) assignedById.set(k, v);
+      unassignedSlots.push(...res.unassignedSlots);
+      leftoverPlayers.push(...res.leftoverPlayers);
+    };
+
     if (poolC.length > 0 && fieldC.length === 0) {
-      // Si el entrenador generó 3 equipos y la tarea es de 2 colores,
-      // mantenemos los 3 equipos en la tarjeta de petos y distribuimos Amarillo en la pizarra
+      // Caso A: 3 equipos en vivo en una tarea de 2 colores
       const extraA = [];
       const extraB = [];
       poolC.forEach((p, idx) => (idx % 2 === 0 ? extraA : extraB).push(p));
-      for (const [k, v] of mapSlotsToPlayers(fieldA, poolA.concat(extraA)).entries()) assignedById.set(k, v);
-      for (const [k, v] of mapSlotsToPlayers(fieldB, poolB.concat(extraB)).entries()) assignedById.set(k, v);
-    } else if (poolC.length === 0 && fieldC.length > 0) {
-      // Si el entrenador generó 2 equipos y la tarea tiene fichas comodín (C),
-      // usamos las fichas A y B y ocultamos C o repartimos desde el final
-      const comodines = [];
-      const remA = poolA.slice();
-      const remB = poolB.slice();
-      if (fieldC.length >= 1 && remA.length > fieldA.length) comodines.push(remA.pop());
-      if (fieldC.length >= 2 && remB.length > fieldB.length) comodines.push(remB.pop());
-      for (const [k, v] of mapSlotsToPlayers(fieldA, remA).entries()) assignedById.set(k, v);
-      for (const [k, v] of mapSlotsToPlayers(fieldB, remB).entries()) assignedById.set(k, v);
-      for (const [k, v] of mapSlotsToPlayers(fieldC, comodines).entries()) assignedById.set(k, v);
+      record(assignSlotsFromPool(fieldA, poolA.concat(extraA)));
+      record(assignSlotsFromPool(fieldB, poolB.concat(extraB)));
+    } else if (poolC.length === 0 && fieldC.length > 0 && fieldB.length === 0) {
+      // Caso B: 2 equipos en vivo en una tarea A + C (ej. 4 carriles sin rojo)
+      record(assignSlotsFromPool(fieldA, poolA));
+      record(assignSlotsFromPool(fieldC, poolB));
+    } else if (poolC.length === 0 && fieldC.length > 0 && fieldB.length > 0) {
+      // Caso C: 2 equipos en vivo en una tarea A + B + C (ej. doble sector 5v2)
+      const resA = assignSlotsFromPool(fieldA, poolA);
+      const resB = assignSlotsFromPool(fieldB, poolB);
+      for (const [k, v] of resA.assigned.entries()) assignedById.set(k, v);
+      for (const [k, v] of resB.assigned.entries()) assignedById.set(k, v);
+      unassignedSlots.push(...resA.unassignedSlots, ...resB.unassignedSlots);
+      record(assignSlotsFromPool(fieldC, resA.leftoverPlayers.concat(resB.leftoverPlayers)));
     } else {
-      for (const [k, v] of mapSlotsToPlayers(fieldA, poolA).entries()) assignedById.set(k, v);
-      for (const [k, v] of mapSlotsToPlayers(fieldB, poolB).entries()) assignedById.set(k, v);
-      for (const [k, v] of mapSlotsToPlayers(fieldC, poolC).entries()) assignedById.set(k, v);
+      // Caso D: coincidencia directa de colores (ej. 3 equipos con C o 2 equipos sin C)
+      record(assignSlotsFromPool(fieldA, poolA));
+      record(assignSlotsFromPool(fieldB, poolB));
+      record(assignSlotsFromPool(fieldC, poolC));
+    }
+
+    // Pasada final de reparto: cubrir cualquier ficha libre con los jugadores sobrantes
+    if (unassignedSlots.length > 0) {
+      const spillRes = assignSlotsFromPool(unassignedSlots, leftoverPlayers);
+      for (const [k, v] of spillRes.assigned.entries()) assignedById.set(k, v);
+      for (const slot of spillRes.unassignedSlots) {
+        assignedById.set(slot.id, { ...slot, oculto: true });
+      }
     }
 
     const mapped = origJug.map((j) => assignedById.get(j.id) || j);

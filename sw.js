@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'aranda-riber-v9';
+const CACHE_VERSION = 'aranda-riber-v10';
 const APP_SHELL = [
   './',
   './index.html',
