@@ -523,6 +523,10 @@
     $dayLoad.textContent = session.cargaEstimada || 'Carga media';
     $dayTotalMin.textContent = `${totalMin} min`;
 
+    if (state.attendance && typeof state.attendance.setSessionContext === 'function') {
+      state.attendance.setSessionContext(session);
+    }
+
     const visibleBlocks = bloques.filter((b) => b.visible_jugadores === true);
     if ($btnSharePlayers) {
       $btnSharePlayers.textContent = `📲 Pasar ${session.dia || 'día'} a jugadores`;

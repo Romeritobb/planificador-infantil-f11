@@ -27,9 +27,12 @@ PWA mobile-first (HTML/CSS/JS sin build ni dependencias) con cuaderno de entrena
 4. Al abrir ese enlace en el móvil, los jugadores ven únicamente la secuencia de ejercicios del día, el reparto de petos y la animación 2D en modo solo lectura (**Play/Pausa**, **Reiniciar** y toggle **Nombres**).
 5. Con el selector **¿Quién eres?** de la parte superior, cada jugador elige su nombre para resaltar su peto y su ficha con un halo dorado en las animaciones.
 
-## Asistencia y reparto de equipos (solo entrenador)
-En la pestaña **Asistencia**:
-- Pulsa en un jugador para marcar o quitar bajas de última hora.
+## Asistencia, faltas privadas y reparto de equipos (solo entrenador)
+En la pestaña **Asistencia / Faltas**:
+- Toma automáticamente la fecha de Lunes/Miércoles (editable) y pre-desmarca a quienes no estén asignados en esa sesión.
+- Para cada baja puedes elegir en 1 toque el motivo: **Justificada**, **Lesión** o **Sin avisar** y pulsar **💾 Guardar asistencia del día** (si ya existe esa fecha, actualiza sin duplicar).
+- Todo el historial de faltas se guarda **exclusivamente en `localStorage`** de tu navegador (nunca se escribe en los JSON del repositorio ni se muestra en `jugadores.html`).
+- Al pie de la pestaña puedes **exportar/importar copia `.json`** (para cambiar de móvil) y **exportar tabla resumen en `.csv`** para Excel o Google Sheets.
 - Pulsa **⚖️ 2 equipos** o **⚖️ 3 equipos** para equilibrar automáticamente a los presentes por `linea` (`POR`, `DEF`, `MED`, `ATA`, `POL`).
 - Pulsa en dos jugadores de equipos distintos para intercambiarlos.
 - Los cambios se reflejan **al instante** en los repartos de petos y en los nombres de las pizarras 2D (con botón **↺ Reparto original** para volver a `semana_actual.json`).

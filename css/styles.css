@@ -5,6 +5,7 @@
 
 :root,
 [data-theme="dark"] {
+  color-scheme: dark;
   --bg: #090e1a;
   --bg-elevated: #0f172a;
   --surface: #111a2e;
@@ -36,6 +37,7 @@
 }
 
 [data-theme="sun"] {
+  color-scheme: light;
   --bg: #e8eef6;
   --bg-elevated: #ffffff;
   --surface: #ffffff;
@@ -1574,4 +1576,332 @@ body.modal-open {
   background: var(--surface-2);
   border: 1px solid var(--border);
   color: var(--text-muted);
+}
+
+/* ---------------- Historial privado de faltas ---------------- */
+
+.attendance-date-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.65rem 0.75rem;
+  background: var(--surface-2);
+  border: 1.5px solid var(--border);
+  border-radius: 11px;
+}
+
+.attendance-date-field {
+  min-width: 170px;
+}
+
+.date-input {
+  font-weight: 800;
+}
+
+.attendance-save-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.att-reason-tag {
+  font-size: 0.64rem;
+  font-weight: 900;
+  padding: 0.08rem 0.35rem;
+  border-radius: 999px;
+  text-decoration: none;
+  display: inline-block;
+}
+
+.attendance-pill.is-absent {
+  text-decoration: none;
+}
+
+.attendance-pill.is-absent .att-name {
+  text-decoration: line-through;
+}
+
+.att-reason-tag.is-justificada,
+.reason-badge.is-justificada {
+  background: rgba(59, 130, 246, 0.24);
+  border: 1px solid #3b82f6;
+  color: var(--text);
+}
+
+.att-reason-tag.is-lesion,
+.reason-badge.is-lesion {
+  background: rgba(245, 158, 11, 0.26);
+  border: 1px solid #f59e0b;
+  color: var(--text);
+}
+
+.att-reason-tag.is-sin-avisar,
+.reason-badge.is-sin-avisar {
+  background: rgba(239, 68, 68, 0.28);
+  border: 1px solid #ef4444;
+  color: var(--text);
+}
+
+.absence-reasons-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding-top: 0.55rem;
+  border-top: 1.5px solid var(--border);
+}
+
+.absence-reasons-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.reason-row {
+  background: var(--surface-2);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 0.55rem 0.65rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.reason-player-name {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+
+.reason-btn-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.reason-btn {
+  min-height: 36px;
+  padding: 0.25rem 0.6rem;
+  border-radius: 8px;
+  border: 1.5px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.reason-btn.is-justificada.is-active {
+  background: #2563eb;
+  border-color: #60a5fa;
+  color: #ffffff;
+}
+
+.reason-btn.is-lesion.is-active {
+  background: #d97706;
+  border-color: #fbbf24;
+  color: #090d16;
+}
+
+.reason-btn.is-sin-avisar.is-active {
+  background: #dc2626;
+  border-color: #f87171;
+  color: #ffffff;
+}
+
+.faults-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.faults-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.sort-btn {
+  min-height: 36px;
+  padding: 0.25rem 0.65rem;
+  border-radius: 8px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.sort-btn.is-active {
+  background: var(--club);
+  border-color: var(--club-hover);
+  color: #ffffff;
+}
+
+.faults-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.fault-row {
+  background: var(--surface-2);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.fault-row-head {
+  width: 100%;
+  min-height: 50px;
+  padding: 0.55rem 0.7rem;
+  border: 0;
+  background: transparent;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.45rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fault-player-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.fault-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.fault-ratio {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.fault-pct {
+  min-width: 40px;
+  text-align: right;
+  font-size: 0.88rem;
+  font-weight: 900;
+}
+
+.fault-pct.is-good { color: var(--ok); }
+.fault-pct.is-mid { color: var(--warn); }
+.fault-pct.is-low { color: #f87171; }
+
+.fault-row.is-open .block-chevron {
+  transform: rotate(180deg);
+}
+
+.fault-badges-row {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.reason-badge {
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+}
+
+.fault-detail {
+  padding: 0.55rem 0.7rem 0.7rem;
+  border-top: 1.5px solid var(--border);
+  background: var(--bg-elevated);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.fault-detail-item {
+  background: var(--surface-2);
+  border: 1.5px solid var(--border);
+  border-radius: 9px;
+  padding: 0.5rem 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.fault-detail-date {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.btn-xs {
+  min-height: 32px;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.76rem;
+  border-radius: 7px;
+}
+
+.saved-sessions-details {
+  background: var(--surface-2);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 0.55rem 0.7rem;
+}
+
+.saved-sessions-details summary {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.saved-sessions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-top: 0.55rem;
+}
+
+.saved-session-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  font-size: 0.84rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--border);
+}
+
+.backup-footer {
+  padding-top: 0.65rem;
+  border-top: 1.5px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+}
+
+.backup-note {
+  font-size: 0.78rem;
+}
+
+.backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
 }

@@ -42,7 +42,7 @@
         Semana
       </button>
       <button type="button" class="nav-tab" data-view="asistencia" id="tab-asistencia">
-        Asistencia
+        Asistencia / Faltas
       </button>
       <button type="button" class="nav-tab" data-view="historial" id="tab-historial">
         Historial
@@ -114,7 +114,7 @@
     </section>
 
     <!-- VISTA ASISTENCIA Y EQUIPOS (solo entrenador) -->
-    <section id="view-asistencia" class="view-section" aria-label="Asistencia y reparto de equipos" hidden>
+    <section id="view-asistencia" class="view-section" aria-label="Asistencia, faltas y reparto de equipos" hidden>
       <article class="card attendance-card">
         <div class="week-summary-top">
           <div>
@@ -125,8 +125,27 @@
             Todos presentes
           </button>
         </div>
-        <p class="muted-text att-helper">Pulsa en un jugador para marcar o quitar baja de última hora.</p>
+
+        <div class="attendance-date-bar">
+          <div class="attendance-date-field">
+            <label class="field-label" for="attendance-date">Fecha de la sesión</label>
+            <input type="date" id="attendance-date" class="text-input date-input">
+          </div>
+          <div class="attendance-save-wrap">
+            <span class="badge badge-neutral" id="attendance-date-status">Sin registrar</span>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-save-attendance">
+              💾 Guardar asistencia del día
+            </button>
+          </div>
+        </div>
+
+        <p class="muted-text att-helper">Pulsa en un jugador para marcar o quitar baja. Las bajas de la sesión se pre-desmarcan automáticamente.</p>
         <div id="attendance-grid" class="attendance-grid"></div>
+
+        <div id="absence-reasons-box" class="absence-reasons-box" hidden>
+          <div class="board-section-title">Motivo de las faltas (1 toque)</div>
+          <div id="absence-reasons-list" class="absence-reasons-list"></div>
+        </div>
       </article>
 
       <article class="card teams-card">
@@ -151,6 +170,40 @@
           </button>
         </div>
         <div id="teams-board" class="teams-columns cols-2"></div>
+      </article>
+
+      <article class="card faults-card">
+        <div class="week-summary-top">
+          <div>
+            <h2 class="week-title">Historial de faltas · Privado</h2>
+            <p class="muted-text" id="history-sessions-total">Sesiones registradas: 0</p>
+          </div>
+          <span class="badge badge-internal">Solo este navegador</span>
+        </div>
+
+        <div class="faults-toolbar" role="group" aria-label="Ordenar historial de faltas">
+          <span class="muted-text">Ordenar por:</span>
+          <button type="button" class="sort-btn is-active" data-sort="nombre" id="sort-nombre">Nombre ↑</button>
+          <button type="button" class="sort-btn" data-sort="pct" id="sort-pct">% Asistencia</button>
+          <button type="button" class="sort-btn" data-sort="faltas" id="sort-faltas">Nº Faltas</button>
+        </div>
+
+        <div id="faults-list" class="faults-list"></div>
+
+        <details id="saved-sessions-details" class="saved-sessions-details">
+          <summary>Ver o borrar sesiones guardadas</summary>
+          <div id="saved-sessions-list" class="saved-sessions-list"></div>
+        </details>
+
+        <div class="backup-footer">
+          <span class="muted-text backup-note">Copia de seguridad local (no se sube a GitHub):</span>
+          <div class="backup-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-backup-export">⬇ Backup .JSON</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-backup-import">⬆ Importar .JSON</button>
+            <input type="file" id="input-backup-import" accept=".json,application/json" hidden>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-export-csv">📊 Exportar .CSV</button>
+          </div>
+        </div>
       </article>
     </section>
 
