@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#1D4ED8" id="meta-theme-color">
+  <meta name="description" content="Cuaderno de entrenamientos y pizarra táctica animada para Aranda Riber Infantil C (Fútbol 11).">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Aranda Riber C">
+  <title>Aranda Riber Infantil C · Cuaderno Táctico</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <img src="./icons/icon.svg" alt="Escudo Aranda Riber" class="brand-logo" width="38" height="38">
+        <div class="brand-text">
+          <h1 class="brand-title">Aranda Riber Infantil C</h1>
+          <div class="brand-sub">
+            <span class="status-dot" id="network-dot" aria-hidden="true"></span>
+            <span id="network-label">Cargando…</span>
+          </div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="icon-btn" id="btn-refresh" title="Actualizar datos" aria-label="Actualizar datos">
+          <span aria-hidden="true">↻</span>
+        </button>
+        <button type="button" class="icon-btn theme-btn" id="btn-theme" title="Cambiar a modo Sol" aria-label="Cambiar tema Oscuro o Sol">
+          <span id="theme-icon" aria-hidden="true">☀️</span>
+          <span class="theme-label" id="theme-label">Sol</span>
+        </button>
+      </div>
+    </div>
+    <nav class="main-nav" aria-label="Secciones principales">
+      <button type="button" class="nav-tab is-active" data-view="semana" id="tab-semana">
+        Semana
+      </button>
+      <button type="button" class="nav-tab" data-view="asistencia" id="tab-asistencia">
+        Asistencia
+      </button>
+      <button type="button" class="nav-tab" data-view="historial" id="tab-historial">
+        Historial
+      </button>
+    </nav>
+  </header>
+
+  <main class="app-main">
+    <div id="global-banner" class="banner" hidden></div>
+
+    <!-- VISTA SEMANA ACTUAL -->
+    <section id="view-semana" class="view-section is-active" aria-label="Microciclo actual">
+      <article class="card week-summary" id="week-summary">
+        <div class="week-summary-top">
+          <div>
+            <span class="badge badge-club" id="week-id">—</span>
+            <span class="badge badge-neutral" id="week-dates">—</span>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-export-notes">
+            Exportar notas
+          </button>
+        </div>
+        <h2 class="week-title" id="week-title">Cargando microciclo…</h2>
+        <p class="week-objective" id="week-objective"></p>
+        <div class="week-meta-grid">
+          <div class="meta-pill">
+            <span class="meta-k">Carga semanal</span>
+            <span class="meta-v" id="week-load">—</span>
+          </div>
+          <div class="meta-pill">
+            <span class="meta-k">Plantilla base</span>
+            <span class="meta-v" id="week-squad">—</span>
+          </div>
+          <div class="meta-pill">
+            <span class="meta-k">Bloques hechos</span>
+            <span class="meta-v" id="week-progress">0 / 0</span>
+          </div>
+        </div>
+        <div class="legend-strip" aria-label="Leyenda de colores">
+          <span class="legend-item"><i class="dot dot-a"></i>Aranda Riber</span>
+          <span class="legend-item"><i class="dot dot-b"></i>Rival</span>
+          <span class="legend-item"><i class="dot dot-p"></i>Porteros</span>
+          <span class="legend-item"><i class="dot dot-c"></i>Comodín</span>
+        </div>
+      </article>
+
+      <div class="day-selector" id="day-selector" role="tablist" aria-label="Días de entrenamiento"></div>
+
+      <article class="card day-summary" id="day-summary" hidden>
+        <div class="day-summary-row">
+          <div>
+            <span class="day-date" id="day-date">—</span>
+            <h3 class="day-objective" id="day-objective">—</h3>
+          </div>
+          <div class="day-badges">
+            <span class="badge badge-load" id="day-load">—</span>
+            <span class="badge badge-neutral" id="day-total-min">—</span>
+          </div>
+        </div>
+        <div class="day-actions-row">
+          <button type="button" class="btn btn-share btn-sm" id="btn-share-players">
+            📲 Pasar a jugadores
+          </button>
+          <span class="muted-text share-hint" id="share-hint">Solo ejercicios visibles · listo para WhatsApp</span>
+        </div>
+      </article>
+
+      <div id="blocks-container" class="blocks-list"></div>
+    </section>
+
+    <!-- VISTA ASISTENCIA Y EQUIPOS (solo entrenador) -->
+    <section id="view-asistencia" class="view-section" aria-label="Asistencia y reparto de equipos" hidden>
+      <article class="card attendance-card">
+        <div class="week-summary-top">
+          <div>
+            <h2 class="week-title">Control de asistencia</h2>
+            <p class="muted-text" id="attendance-count">Presentes: —</p>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-all-present">
+            Todos presentes
+          </button>
+        </div>
+        <p class="muted-text att-helper">Pulsa en un jugador para marcar o quitar baja de última hora.</p>
+        <div id="attendance-grid" class="attendance-grid"></div>
+      </article>
+
+      <article class="card teams-card">
+        <div class="week-summary-top">
+          <div>
+            <h2 class="week-title">Reparto equilibrado de equipos</h2>
+            <p class="muted-text" id="swap-hint">Pulsa en dos jugadores de equipos distintos para intercambiarlos.</p>
+          </div>
+        </div>
+        <div class="teams-actions">
+          <button type="button" class="btn btn-primary btn-sm" id="btn-make-teams-2">
+            ⚖️ 2 equipos (Azul / Rojo)
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-make-teams-3">
+            ⚖️ 3 equipos (Azul / Rojo / Amarillo)
+          </button>
+          <button type="button" class="btn btn-share btn-sm" id="btn-copy-teams">
+            📋 Copiar petos WhatsApp
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-reset-teams" hidden>
+            ↺ Reparto original
+          </button>
+        </div>
+        <div id="teams-board" class="teams-columns cols-2"></div>
+      </article>
+    </section>
+
+    <!-- VISTA HISTORIAL -->
+    <section id="view-historial" class="view-section" aria-label="Historial de entrenamientos" hidden>
+      <article class="card history-filters">
+        <div class="filter-row">
+          <label class="field-label" for="history-search">Buscar tarea o sesión</label>
+          <input type="search" id="history-search" class="text-input" placeholder="Ej. salida de balón, presión, rondo…">
+        </div>
+        <div class="filter-grid">
+          <div>
+            <label class="field-label" for="history-objective">Objetivo táctico</label>
+            <select id="history-objective" class="select-input">
+              <option value="">Todos los objetivos</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="history-type">Tipo de tarea</label>
+            <select id="history-type" class="select-input">
+              <option value="">Todos los tipos</option>
+            </select>
+          </div>
+        </div>
+        <div class="filter-footer">
+          <span id="history-count" class="muted-text">0 sesiones</span>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-clear-filters">Limpiar filtros</button>
+        </div>
+      </article>
+
+      <div id="history-container" class="history-list"></div>
+    </section>
+  </main>
+
+  <!-- MODAL PIZARRA PANTALLA COMPLETA -->
+  <div id="board-fullscreen-modal" class="fs-modal" role="dialog" aria-modal="true" aria-labelledby="fs-title" hidden>
+    <div class="fs-header">
+      <div class="fs-title-wrap">
+        <span class="badge badge-club" id="fs-terrain-badge">Pizarra 2D</span>
+        <h2 id="fs-title" class="fs-title">Tarea</h2>
+      </div>
+      <button type="button" class="btn btn-danger btn-sm fs-close-btn" id="btn-fs-close" aria-label="Cerrar pantalla completa">
+        ✕ Cerrar
+      </button>
+    </div>
+    <div class="fs-body" id="fs-board-host"></div>
+  </div>
+
+  <!-- TEMPLATE COMPONENTE PIZARRA (compartido entre tarjeta y modal) -->
+  <template id="tpl-board">
+    <div class="board-widget">
+      <div class="board-canvas-wrap">
+        <canvas class="board-canvas" aria-label="Pizarra táctica animada"></canvas>
+        <div class="board-step-pill" data-role="step-pill">Paso 1 / 1</div>
+      </div>
+
+      <div class="board-note">
+        <strong data-role="step-title">Paso 1</strong>
+        <p data-role="step-text"></p>
+      </div>
+
+      <div class="board-controls">
+        <div class="board-playback">
+          <button type="button" class="btn btn-primary btn-ctrl" data-action="play">▶ Play</button>
+          <button type="button" class="btn btn-secondary btn-ctrl" data-action="prev" title="Paso anterior" aria-label="Paso anterior">◀</button>
+          <button type="button" class="btn btn-secondary btn-ctrl" data-action="next" title="Paso siguiente" aria-label="Paso siguiente">▶</button>
+          <button type="button" class="btn btn-secondary btn-ctrl" data-action="reset" title="Reiniciar" aria-label="Reiniciar">↺</button>
+          <button type="button" class="btn btn-secondary btn-ctrl names-toggle is-active" data-action="toggle-names" aria-pressed="true" title="Mostrar u ocultar nombres">👤 Nombres</button>
+          <div class="speed-group" role="group" aria-label="Velocidad de reproducción">
+            <button type="button" class="chip-btn" data-speed="0.5">0.5x</button>
+            <button type="button" class="chip-btn is-active" data-speed="1">1x</button>
+            <button type="button" class="chip-btn" data-speed="1.5">1.5x</button>
+          </div>
+          <button type="button" class="btn btn-secondary btn-ctrl" data-action="fullscreen" title="Pantalla completa" aria-label="Pantalla completa">⛶</button>
+        </div>
+
+        <div class="board-scrubber">
+          <input type="range" class="step-range" min="0" max="0" step="1" value="0" aria-label="Selector de paso">
+          <div class="step-dots" data-role="step-dots"></div>
+        </div>
+
+        <div class="board-draw-bar">
+          <button type="button" class="btn btn-secondary btn-sm draw-toggle" data-action="draw-toggle" aria-pressed="false">
+            ✎ Dibujar
+          </button>
+          <div class="draw-tools" data-role="draw-tools" hidden>
+            <button type="button" class="swatch is-active" data-color="#FFFFFF" style="--sw:#FFFFFF" title="Blanco" aria-label="Color blanco"></button>
+            <button type="button" class="swatch" data-color="#FACC15" style="--sw:#FACC15" title="Amarillo" aria-label="Color amarillo"></button>
+            <button type="button" class="swatch" data-color="#EF4444" style="--sw:#EF4444" title="Rojo" aria-label="Color rojo"></button>
+            <button type="button" class="swatch" data-color="#38BDF8" style="--sw:#38BDF8" title="Azul claro" aria-label="Color azul claro"></button>
+            <button type="button" class="btn btn-secondary btn-sm" data-action="undo">Deshacer</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-action="clear">Borrar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <script src="./js/timer.js"></script>
+  <script src="./js/board.js"></script>
+  <script src="./js/asistencia.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

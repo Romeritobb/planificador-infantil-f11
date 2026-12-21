@@ -1,0 +1,22 @@
+[
+  { "id": "p1", "nombre": "Tibi", "pos": "POR", "linea": "POR" },
+  { "id": "p2", "nombre": "David", "pos": "POR", "linea": "POR" },
+  { "id": "j1", "nombre": "Bruno", "pos": "DFC", "linea": "DEF" },
+  { "id": "j2", "nombre": "Joel", "pos": "DFC", "linea": "DEF" },
+  { "id": "j3", "nombre": "Xandru", "pos": "DFC", "linea": "DEF" },
+  { "id": "j4", "nombre": "Abel", "pos": "DFC", "linea": "DEF" },
+  { "id": "j5", "nombre": "Javi", "pos": "LAT", "linea": "DEF" },
+  { "id": "j6", "nombre": "Andrés", "pos": "LAT", "linea": "DEF" },
+  { "id": "j7", "nombre": "Iker", "pos": "LAT", "linea": "DEF" },
+  { "id": "j8", "nombre": "Ichi", "pos": "MED", "linea": "MED" },
+  { "id": "j9", "nombre": "Alex", "pos": "MED", "linea": "MED" },
+  { "id": "j10", "nombre": "Lucas", "pos": "MED", "linea": "MED" },
+  { "id": "j11", "nombre": "Nico", "pos": "MED", "linea": "MED" },
+  { "id": "j12", "nombre": "Liam", "pos": "MED", "linea": "MED" },
+  { "id": "j13", "nombre": "Gero", "pos": "DEL", "linea": "ATA" },
+  { "id": "j14", "nombre": "Izan", "pos": "DEL", "linea": "ATA" },
+  { "id": "j15", "nombre": "Marco", "pos": "DEL", "linea": "ATA" },
+  { "id": "j16", "nombre": "Adri", "pos": "DEL", "linea": "ATA" },
+  { "id": "j17", "nombre": "Mati", "pos": "POL", "linea": "POL" },
+  { "id": "j18", "nombre": "Chris", "pos": "POL", "linea": "POL" }
+]

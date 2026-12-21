@@ -1,0 +1,32 @@
+{
+  "name": "Aranda Riber Infantil C · Cuaderno Táctico",
+  "short_name": "Aranda Riber C",
+  "description": "Cuaderno de entrenamientos, cronómetro de series y pizarra táctica animada para Aranda Riber Infantil C (Fútbol 11).",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#090E1A",
+  "theme_color": "#1D4ED8",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

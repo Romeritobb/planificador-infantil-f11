@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1E40AF"/>
+      <stop offset="100%" stop-color="#090E1A"/>
+    </linearGradient>
+    <linearGradient id="pitch" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#15803D"/>
+      <stop offset="100%" stop-color="#14532D"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="108" fill="url(#bg)"/>
+  <rect x="64" y="96" width="384" height="256" rx="22" fill="url(#pitch)" stroke="#FFFFFF" stroke-width="10" stroke-opacity="0.9"/>
+  <line x1="256" y1="96" x2="256" y2="352" stroke="#FFFFFF" stroke-width="6" stroke-opacity="0.75"/>
+  <circle cx="256" cy="224" r="46" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-opacity="0.75"/>
+  <rect x="64" y="156" width="58" height="136" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-opacity="0.75"/>
+  <rect x="390" y="156" width="58" height="136" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-opacity="0.75"/>
+  <!-- Jugadores y flecha táctica -->
+  <path d="M 155 248 Q 250 165 340 202" fill="none" stroke="#FACC15" stroke-width="10" stroke-linecap="round" stroke-dasharray="14 12"/>
+  <circle cx="145" cy="252" r="24" fill="#2563EB" stroke="#FFFFFF" stroke-width="6"/>
+  <circle cx="350" cy="204" r="24" fill="#2563EB" stroke="#FFFFFF" stroke-width="6"/>
+  <circle cx="272" cy="252" r="20" fill="#DC2626" stroke="#FFFFFF" stroke-width="5"/>
+  <circle cx="88" cy="224" r="18" fill="#16A34A" stroke="#FFFFFF" stroke-width="5"/>
+  <!-- Identidad club -->
+  <text x="256" y="438" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Arial, sans-serif" font-size="68" font-weight="900" fill="#FFFFFF" letter-spacing="4">AR · F11</text>
+</svg>

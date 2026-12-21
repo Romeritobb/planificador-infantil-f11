@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#1D4ED8" id="meta-theme-color">
+  <meta name="description" content="Entrenamiento del día para los jugadores de Aranda Riber Infantil C.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Aranda Riber C">
+  <title>Entrenamiento · Aranda Riber Infantil C</title>
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <img src="./icons/icon.svg" alt="Escudo Aranda Riber" class="brand-logo" width="38" height="38">
+        <div class="brand-text">
+          <h1 class="brand-title">Aranda Riber Infantil C</h1>
+          <div class="brand-sub">
+            <span id="player-header-sub">Entrenamiento del día</span>
+          </div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="icon-btn theme-btn" id="btn-theme" title="Cambiar a modo Sol" aria-label="Cambiar tema Oscuro o Sol">
+          <span id="theme-icon" aria-hidden="true">☀️</span>
+          <span class="theme-label" id="theme-label">Sol</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main player-main">
+    <div id="player-banner" class="banner" hidden></div>
+
+    <div class="day-selector" id="player-day-selector" role="tablist" aria-label="Días de entrenamiento" hidden></div>
+
+    <article class="card player-day-card" id="player-day-card" hidden>
+      <div class="day-summary-row">
+        <div>
+          <span class="day-date" id="player-day-date">—</span>
+          <h2 class="week-title" id="player-day-title">Entrenamiento</h2>
+        </div>
+        <div class="day-badges">
+          <span class="badge badge-club" id="player-day-duration">—</span>
+          <span class="badge badge-neutral" id="player-day-count">—</span>
+        </div>
+      </div>
+      <div class="legend-strip" aria-label="Leyenda de colores">
+        <span class="legend-item"><i class="dot dot-a"></i>Aranda Riber</span>
+        <span class="legend-item"><i class="dot dot-b"></i>Rival</span>
+        <span class="legend-item"><i class="dot dot-p"></i>Porteros</span>
+        <span class="legend-item"><i class="dot dot-c"></i>Comodín</span>
+      </div>
+      <div class="player-whoami-bar">
+        <label class="field-label whoami-label" for="player-whoami">¿Quién eres?</label>
+        <select id="player-whoami" class="select-input whoami-select">
+          <option value="">Ver entrenamiento general</option>
+        </select>
+        <div id="player-whoami-badge" class="whoami-badge" hidden></div>
+      </div>
+    </article>
+
+    <div id="player-exercises" class="blocks-list"></div>
+  </main>
+
+  <!-- TEMPLATE COMPONENTE PIZARRA (solo lectura para jugadores) -->
+  <template id="tpl-board">
+    <div class="board-widget">
+      <div class="board-canvas-wrap">
+        <canvas class="board-canvas" aria-label="Animación del ejercicio"></canvas>
+        <div class="board-step-pill" data-role="step-pill">Paso 1 / 1</div>
+      </div>
+
+      <div class="board-note">
+        <strong data-role="step-title">Paso 1</strong>
+        <p data-role="step-text"></p>
+      </div>
+
+      <div class="board-controls">
+        <div class="board-playback">
+          <button type="button" class="btn btn-primary btn-ctrl" data-action="play">▶ Play</button>
+          <button type="button" class="btn btn-secondary btn-ctrl" data-action="prev" title="Paso anterior" aria-label="Paso anterior">◀</button>
+          <button type="button" class="btn btn-secondary btn-ctrl" data-action="next" title="Paso siguiente" aria-label="Paso siguiente">▶</button>
+          <button type="button" class="btn btn-secondary btn-ctrl" data-action="reset" title="Reiniciar" aria-label="Reiniciar">↺ Reiniciar</button>
+          <button type="button" class="btn btn-secondary btn-ctrl names-toggle is-active" data-action="toggle-names" aria-pressed="true" title="Mostrar u ocultar nombres">👤 Nombres</button>
+          <div class="speed-group" role="group" aria-label="Velocidad de reproducción">
+            <button type="button" class="chip-btn" data-speed="0.5">0.5x</button>
+            <button type="button" class="chip-btn is-active" data-speed="1">1x</button>
+            <button type="button" class="chip-btn" data-speed="1.5">1.5x</button>
+          </div>
+          <button type="button" class="btn btn-secondary btn-ctrl" data-action="fullscreen" title="Pantalla completa" aria-label="Pantalla completa">⛶</button>
+        </div>
+
+        <div class="board-scrubber">
+          <input type="range" class="step-range" min="0" max="0" step="1" value="0" aria-label="Selector de paso">
+          <div class="step-dots" data-role="step-dots"></div>
+        </div>
+
+        <div class="board-draw-bar">
+          <button type="button" class="btn btn-secondary btn-sm draw-toggle" data-action="draw-toggle" aria-pressed="false">
+            ✎ Dibujar
+          </button>
+          <div class="draw-tools" data-role="draw-tools" hidden>
+            <button type="button" class="swatch is-active" data-color="#FFFFFF" style="--sw:#FFFFFF" title="Blanco" aria-label="Color blanco"></button>
+            <button type="button" class="swatch" data-color="#FACC15" style="--sw:#FACC15" title="Amarillo" aria-label="Color amarillo"></button>
+            <button type="button" class="swatch" data-color="#EF4444" style="--sw:#EF4444" title="Rojo" aria-label="Color rojo"></button>
+            <button type="button" class="swatch" data-color="#38BDF8" style="--sw:#38BDF8" title="Azul claro" aria-label="Color azul claro"></button>
+            <button type="button" class="btn btn-secondary btn-sm" data-action="undo">Deshacer</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-action="clear">Borrar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <script src="./js/board.js"></script>
+  <script src="./js/jugadores.js"></script>
+</body>
+</html>

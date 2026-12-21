@@ -1,0 +1,1021 @@
+/* ==========================================================================
+   TacticalBoard · Motor Canvas 2D High-DPI con interpolación y dibujo libre
+   Coordenadas normalizadas: X (0..100 largo), Y (0..100 ancho)
+   Colores fijos Aranda Riber Infantil C:
+     A (Aranda Riber): #2563EB (Azul)
+     B (Rival):        #DC2626 (Rojo)
+     P (Porteros):     #16A34A (Verde)
+     C (Comodines):    #FACC15 (Amarillo)
+   ========================================================================== */
+
+(function () {
+  'use strict';
+
+  const DEFAULT_COLORS = {
+    A: '#2563EB',
+    B: '#DC2626',
+    P: '#16A34A',
+    C: '#FACC15'
+  };
+
+  const TERRAIN_LABELS = {
+    campo_f7_transversal: 'F7 sobre medio F11',
+    medio_campo_f11: 'Medio campo F11',
+    campo_completo: 'Campo completo F11',
+    area: 'Área y frontal',
+    rectangulo: 'Espacio reducido'
+  };
+
+  function easeInOutCubic(t) {
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  }
+
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+
+  function clamp01(v) {
+    return Math.max(0, Math.min(1, v));
+  }
+
+  function normalizeName(str) {
+    return String(str || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .trim();
+  }
+
+  function isLightHex(hex) {
+    if (!hex || typeof hex !== 'string' || !hex.startsWith('#')) return false;
+    const raw = hex.slice(1);
+    const full = raw.length === 3 ? raw.split('').map((c) => c + c).join('') : raw;
+    if (full.length !== 6) return false;
+    const r = parseInt(full.slice(0, 2), 16);
+    const g = parseInt(full.slice(2, 4), 16);
+    const b = parseInt(full.slice(4, 6), 16);
+    const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    return lum > 0.62;
+  }
+
+  class TacticalBoard {
+    constructor(data, hostEl, options = {}) {
+      this.data = data || {};
+      this.hostEl = hostEl;
+      this.onFullscreen = options.onFullscreen || null;
+      this.isFullscreen = Boolean(options.isFullscreen);
+      this.readOnly = Boolean(options.readOnly);
+      this.showNames = options.showNames !== undefined ? Boolean(options.showNames) : true;
+      this.highlightPlayer = options.highlightPlayer ? normalizeName(options.highlightPlayer) : '';
+
+      this.colors = Object.assign({}, DEFAULT_COLORS, this.data.colores || {});
+      this.jugadores = Array.isArray(this.data.jugadores) ? this.data.jugadores : [];
+      this.pasos = Array.isArray(this.data.pasos) && this.data.pasos.length > 0
+        ? this.data.pasos
+        : [{ titulo: 'Inicio', texto: 'Sin pasos definidos.', duracionMs: 2000, posiciones: {}, balon: null, flechas: [] }];
+      this.zonas = Array.isArray(this.data.zonas) ? this.data.zonas : [];
+      this.material = Array.isArray(this.data.material) ? this.data.material : [];
+      this.terreno = this.data.terreno || 'medio_campo_f11';
+
+      // Estado de animación
+      this.stepIndex = 0;
+      this.interp = 0; // 0..1 entre stepIndex y stepIndex+1
+      this.isPlaying = false;
+      this.speed = 1;
+      this.rafId = null;
+      this.lastFrameMs = null;
+
+      // Estado de dibujo libre (compartible con el modal de pantalla completa)
+      this.strokes = Array.isArray(options.strokes) ? options.strokes : [];
+      this.drawMode = false;
+      this.drawColor = '#FFFFFF';
+      this.activeStroke = null;
+
+      // Métricas canvas
+      this.width = 0;
+      this.height = 0;
+      this.dpr = 1;
+      this.field = { x: 0, y: 0, w: 0, h: 0 };
+
+      this._mount();
+      this._bindEvents();
+      this._setupResize();
+
+      if (typeof options.initialStep === 'number') {
+        this.setStep(options.initialStep, false);
+      } else {
+        this._syncUI();
+      }
+      if (typeof options.initialSpeed === 'number') {
+        this.setSpeed(options.initialSpeed);
+      }
+      if (options.autoPlay) {
+        this.play();
+      }
+    }
+
+    static terrainLabel(key) {
+      return TERRAIN_LABELS[key] || 'Pizarra 2D';
+    }
+
+    _mount() {
+      const tpl = document.getElementById('tpl-board');
+      const node = tpl.content.firstElementChild.cloneNode(true);
+      this.hostEl.innerHTML = '';
+      this.hostEl.appendChild(node);
+      this.$root = node;
+
+      this.$canvas = node.querySelector('.board-canvas');
+      this.ctx = this.$canvas.getContext('2d');
+      this.$stepPill = node.querySelector('[data-role="step-pill"]');
+      this.$stepTitle = node.querySelector('[data-role="step-title"]');
+      this.$stepText = node.querySelector('[data-role="step-text"]');
+      this.$playBtn = node.querySelector('[data-action="play"]');
+      this.$prevBtn = node.querySelector('[data-action="prev"]');
+      this.$nextBtn = node.querySelector('[data-action="next"]');
+      this.$resetBtn = node.querySelector('[data-action="reset"]');
+      this.$namesToggle = node.querySelector('[data-action="toggle-names"]');
+      this.$fsBtn = node.querySelector('[data-action="fullscreen"]');
+      this.$range = node.querySelector('.step-range');
+      this.$dots = node.querySelector('[data-role="step-dots"]');
+      this.$speedBtns = Array.from(node.querySelectorAll('[data-speed]'));
+
+      this.$drawToggle = node.querySelector('[data-action="draw-toggle"]');
+      this.$drawTools = node.querySelector('[data-role="draw-tools"]');
+      this.$swatches = Array.from(node.querySelectorAll('.swatch'));
+      this.$undoBtn = node.querySelector('[data-action="undo"]');
+      this.$clearBtn = node.querySelector('[data-action="clear"]');
+      this.$speedGroup = node.querySelector('.speed-group');
+      this.$scrubber = node.querySelector('.board-scrubber');
+      this.$drawBar = node.querySelector('.board-draw-bar');
+
+      this.hasPlayerNames = this.jugadores.some((j) => Boolean(j && j.nombre));
+      if (this.$namesToggle) {
+        if (!this.hasPlayerNames) {
+          this.$namesToggle.hidden = true;
+        } else {
+          this.$namesToggle.classList.toggle('is-active', this.showNames);
+          this.$namesToggle.setAttribute('aria-pressed', String(this.showNames));
+        }
+      }
+
+      if (this.readOnly) {
+        this.$root.classList.add('is-readonly');
+        if (this.$prevBtn) this.$prevBtn.hidden = true;
+        if (this.$nextBtn) this.$nextBtn.hidden = true;
+        if (this.$fsBtn) this.$fsBtn.hidden = true;
+        if (this.$speedGroup) this.$speedGroup.hidden = true;
+        if (this.$scrubber) this.$scrubber.hidden = true;
+        if (this.$drawBar) this.$drawBar.hidden = true;
+        if (this.$resetBtn) this.$resetBtn.textContent = '↺ Reiniciar';
+      } else if (this.isFullscreen && this.$fsBtn) {
+        this.$fsBtn.hidden = true;
+      }
+
+      const maxIdx = Math.max(0, this.pasos.length - 1);
+      this.$range.max = String(maxIdx);
+      this.$dots.innerHTML = '';
+      this.$dotBtns = this.pasos.map((_, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'step-dot-btn';
+        btn.textContent = String(idx + 1);
+        btn.title = this.pasos[idx].titulo || `Paso ${idx + 1}`;
+        btn.addEventListener('click', () => this.setStep(idx, true));
+        this.$dots.appendChild(btn);
+        return btn;
+      });
+    }
+
+    _bindEvents() {
+      this.$playBtn.addEventListener('click', () => {
+        if (this.isPlaying) this.pause();
+        else this.play();
+      });
+
+      this.$prevBtn.addEventListener('click', () => {
+        this.setStep(Math.max(0, this.stepIndex - 1), true);
+      });
+
+      this.$nextBtn.addEventListener('click', () => {
+        this.setStep(Math.min(this.pasos.length - 1, this.stepIndex + 1), true);
+      });
+
+      this.$resetBtn.addEventListener('click', () => this.reset());
+
+      if (this.$namesToggle) {
+        this.$namesToggle.addEventListener('click', () => {
+          this.setShowNames(!this.showNames);
+        });
+      }
+
+      if (this.readOnly) {
+        return;
+      }
+
+      if (this.$fsBtn && this.onFullscreen) {
+        this.$fsBtn.addEventListener('click', () => {
+          this.onFullscreen(this);
+        });
+      }
+
+      this.$speedBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this.setSpeed(Number(btn.dataset.speed));
+        });
+      });
+
+      this.$range.addEventListener('input', () => {
+        this.setStep(Number(this.$range.value), true);
+      });
+
+      // Dibujo libre
+      this.$drawToggle.addEventListener('click', () => {
+        this.drawMode = !this.drawMode;
+        this.$drawToggle.classList.toggle('is-active', this.drawMode);
+        this.$drawToggle.setAttribute('aria-pressed', String(this.drawMode));
+        this.$drawTools.hidden = !this.drawMode;
+        this.$canvas.classList.toggle('is-drawing', this.drawMode);
+      });
+
+      this.$swatches.forEach((sw) => {
+        sw.addEventListener('click', () => {
+          this.drawColor = sw.dataset.color;
+          this.$swatches.forEach((el) => el.classList.toggle('is-active', el === sw));
+        });
+      });
+
+      this.$undoBtn.addEventListener('click', () => {
+        if (this.strokes.length > 0) {
+          this.strokes.pop();
+          this.render();
+        }
+      });
+
+      this.$clearBtn.addEventListener('click', () => {
+        if (this.strokes.length > 0) {
+          this.strokes.length = 0;
+          this.render();
+        }
+      });
+
+      // Pointer events para dibujo libre en coordenadas 0..100
+      this.$canvas.addEventListener('pointerdown', (e) => {
+        if (!this.drawMode) return;
+        e.preventDefault();
+        this.$canvas.setPointerCapture(e.pointerId);
+        const pt = this._clientToNorm(e.clientX, e.clientY);
+        this.activeStroke = { color: this.drawColor, points: [pt] };
+        this.strokes.push(this.activeStroke);
+        this.render();
+      });
+
+      this.$canvas.addEventListener('pointermove', (e) => {
+        if (!this.drawMode || !this.activeStroke) return;
+        e.preventDefault();
+        const pt = this._clientToNorm(e.clientX, e.clientY);
+        const last = this.activeStroke.points[this.activeStroke.points.length - 1];
+        if (!last || Math.hypot(pt[0] - last[0], pt[1] - last[1]) > 0.6) {
+          this.activeStroke.points.push(pt);
+          this.render();
+        }
+      });
+
+      const endStroke = () => {
+        this.activeStroke = null;
+      };
+      this.$canvas.addEventListener('pointerup', endStroke);
+      this.$canvas.addEventListener('pointercancel', endStroke);
+    }
+
+    _setupResize() {
+      this.resize();
+      if ('ResizeObserver' in window) {
+        this.resizeObserver = new ResizeObserver(() => {
+          if (this._resizeRaf) cancelAnimationFrame(this._resizeRaf);
+          this._resizeRaf = requestAnimationFrame(() => {
+            this._resizeRaf = null;
+            this.resize();
+          });
+        });
+        this.resizeObserver.observe(this.$canvas.parentElement);
+      } else {
+        this._onWindowResize = () => this.resize();
+        window.addEventListener('resize', this._onWindowResize);
+      }
+    }
+
+    resize() {
+      const wrap = this.$canvas.parentElement;
+      if (!wrap) return;
+      const rect = wrap.getBoundingClientRect();
+      if (rect.width < 10 || rect.height < 10) return;
+
+      this.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      this.width = rect.width;
+      this.height = rect.height;
+      this.$canvas.width = Math.round(rect.width * this.dpr);
+      this.$canvas.height = Math.round(rect.height * this.dpr);
+
+      const padX = this.width * 0.055;
+      const padY = this.height * 0.08;
+      this.field = {
+        x: padX,
+        y: padY,
+        w: this.width - padX * 2,
+        h: this.height - padY * 2
+      };
+
+      this.render();
+    }
+
+    _nx(x) {
+      return this.field.x + (x / 100) * this.field.w;
+    }
+
+    _ny(y) {
+      return this.field.y + (y / 100) * this.field.h;
+    }
+
+    _clientToNorm(clientX, clientY) {
+      const rect = this.$canvas.getBoundingClientRect();
+      const px = clientX - rect.left;
+      const py = clientY - rect.top;
+      const nx = ((px - this.field.x) / this.field.w) * 100;
+      const ny = ((py - this.field.y) / this.field.h) * 100;
+      return [Math.max(-5, Math.min(105, nx)), Math.max(-6, Math.min(106, ny))];
+    }
+
+    play() {
+      if (this.pasos.length <= 1) return;
+      if (this.stepIndex >= this.pasos.length - 1) {
+        this.stepIndex = 0;
+        this.interp = 0;
+      }
+      this.isPlaying = true;
+      this.lastFrameMs = null;
+      this._syncUI();
+      if (!this.rafId) {
+        this.rafId = requestAnimationFrame((ts) => this._loop(ts));
+      }
+    }
+
+    pause() {
+      this.isPlaying = false;
+      if (this.rafId) {
+        cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+      }
+      this.lastFrameMs = null;
+      this._syncUI();
+    }
+
+    reset() {
+      this.pause();
+      this.stepIndex = 0;
+      this.interp = 0;
+      this._syncUI();
+      this.render();
+    }
+
+    setStep(index, pauseFirst) {
+      if (pauseFirst) this.pause();
+      this.stepIndex = Math.max(0, Math.min(this.pasos.length - 1, index));
+      this.interp = 0;
+      this._syncUI();
+      this.render();
+    }
+
+    setSpeed(mult) {
+      this.speed = mult || 1;
+      this.$speedBtns.forEach((btn) => {
+        btn.classList.toggle('is-active', Number(btn.dataset.speed) === this.speed);
+      });
+    }
+
+    setShowNames(flag) {
+      this.showNames = Boolean(flag);
+      if (this.$namesToggle) {
+        this.$namesToggle.classList.toggle('is-active', this.showNames);
+        this.$namesToggle.setAttribute('aria-pressed', String(this.showNames));
+      }
+      this.render();
+    }
+
+    setHighlightPlayer(name) {
+      this.highlightPlayer = name ? normalizeName(name) : '';
+      this.render();
+    }
+
+    updatePlayers(newJugadores) {
+      this.jugadores = Array.isArray(newJugadores) ? newJugadores : [];
+      this.hasPlayerNames = this.jugadores.some((j) => Boolean(j && j.nombre && !j.oculto));
+      if (this.$namesToggle) {
+        this.$namesToggle.hidden = !this.hasPlayerNames;
+      }
+      this.render();
+    }
+
+    getState() {
+      return {
+        stepIndex: this.stepIndex,
+        isPlaying: this.isPlaying,
+        speed: this.speed,
+        showNames: this.showNames,
+        highlightPlayer: this.highlightPlayer,
+        strokes: this.strokes
+      };
+    }
+
+    syncFromState(state) {
+      if (!state) return;
+      if (typeof state.showNames === 'boolean') {
+        this.showNames = state.showNames;
+        if (this.$namesToggle) {
+          this.$namesToggle.classList.toggle('is-active', this.showNames);
+          this.$namesToggle.setAttribute('aria-pressed', String(this.showNames));
+        }
+      }
+      if (typeof state.highlightPlayer === 'string') {
+        this.highlightPlayer = state.highlightPlayer;
+      }
+      this.setSpeed(state.speed || 1);
+      this.setStep(state.stepIndex || 0, true);
+      if (state.isPlaying) {
+        this.play();
+      } else {
+        this.render();
+      }
+    }
+
+    destroy() {
+      this.pause();
+      if (this._resizeRaf) {
+        cancelAnimationFrame(this._resizeRaf);
+        this._resizeRaf = null;
+      }
+      if (this.resizeObserver) {
+        this.resizeObserver.disconnect();
+        this.resizeObserver = null;
+      }
+      if (this._onWindowResize) {
+        window.removeEventListener('resize', this._onWindowResize);
+      }
+    }
+
+    _loop(ts) {
+      if (!this.isPlaying) {
+        this.rafId = null;
+        return;
+      }
+      if (this.lastFrameMs === null) this.lastFrameMs = ts;
+      const dt = Math.min(80, ts - this.lastFrameMs);
+      this.lastFrameMs = ts;
+
+      const currentStep = this.pasos[this.stepIndex];
+      const dur = Math.max(700, Number(currentStep.duracionMs) || 2200);
+      this.interp += (dt * this.speed) / dur;
+
+      if (this.interp >= 1) {
+        this.interp = 0;
+        if (this.stepIndex < this.pasos.length - 2) {
+          this.stepIndex += 1;
+          this._syncUI();
+        } else {
+          // Llega al último paso y se detiene con limpieza
+          this.stepIndex = this.pasos.length - 1;
+          this.isPlaying = false;
+          this._syncUI();
+          this.render();
+          this.rafId = null;
+          return;
+        }
+      }
+
+      this.render();
+      this.rafId = requestAnimationFrame((nextTs) => this._loop(nextTs));
+    }
+
+    _syncUI() {
+      const total = this.pasos.length;
+      const p = this.pasos[this.stepIndex] || {};
+      this.$stepPill.textContent = `Paso ${this.stepIndex + 1} / ${total}`;
+      this.$stepTitle.textContent = p.titulo || `Paso ${this.stepIndex + 1}`;
+      this.$stepText.textContent = p.texto || '';
+      this.$range.value = String(this.stepIndex);
+      this.$playBtn.textContent = this.isPlaying ? '⏸ Pausa' : '▶ Play';
+      this.$prevBtn.disabled = this.stepIndex <= 0;
+      this.$nextBtn.disabled = this.stepIndex >= total - 1;
+
+      if (this.$dotBtns) {
+        this.$dotBtns.forEach((btn, idx) => {
+          btn.classList.toggle('is-active', idx === this.stepIndex);
+        });
+      }
+    }
+
+    // ------------------- Renderizado por capas -------------------
+
+    render() {
+      if (!this.ctx || this.width < 10) return;
+      const ctx = this.ctx;
+      ctx.save();
+      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+      this._drawPitchBase(ctx);
+      this._drawPitchLines(ctx);
+      this._drawZones(ctx);
+      this._drawMaterial(ctx);
+      this._drawArrows(ctx);
+      this._drawPlayers(ctx);
+      this._drawBall(ctx);
+      this._drawStrokes(ctx);
+
+      ctx.restore();
+    }
+
+    _drawPitchBase(ctx) {
+      // Fondo exterior
+      ctx.fillStyle = '#0f3f22';
+      ctx.fillRect(0, 0, this.width, this.height);
+
+      // Franjas alternas de césped dentro del campo
+      const { x, y, w, h } = this.field;
+      const stripes = 10;
+      const sw = w / stripes;
+      for (let i = 0; i < stripes; i++) {
+        ctx.fillStyle = i % 2 === 0 ? '#166534' : '#19753d';
+        ctx.fillRect(x + i * sw, y, sw + 0.6, h);
+      }
+    }
+
+    _drawPitchLines(ctx) {
+      const { x, y, w, h } = this.field;
+      const lw = Math.max(1.4, Math.min(2.6, this.width / 260));
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+      ctx.lineWidth = lw;
+
+      // Borde principal
+      ctx.strokeRect(x, y, w, h);
+
+      if (this.terreno === 'campo_f7_transversal') {
+        // Línea central del campo de F7
+        ctx.beginPath();
+        ctx.moveTo(this._nx(50), y);
+        ctx.lineTo(this._nx(50), y + h);
+        ctx.stroke();
+
+        // Círculo central F7
+        ctx.beginPath();
+        ctx.arc(this._nx(50), this._ny(50), h * 0.13, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Áreas F7 izquierda y derecha
+        const aw = w * 0.14;
+        const ah = h * 0.48;
+        ctx.strokeRect(x, this._ny(50) - ah / 2, aw, ah);
+        ctx.strokeRect(x + w - aw, this._ny(50) - ah / 2, aw, ah);
+
+        // Referencia sutil del área de F11 en la banda superior (portería fija F11 a x=50, y=0)
+        ctx.save();
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+        const f11w = w * 0.52;
+        const f11h = h * 0.28;
+        ctx.strokeRect(this._nx(50) - f11w / 2, y, f11w, f11h);
+        ctx.restore();
+
+        // Portería fija F11 en mitad de banda superior (x=50, y=0)
+        this._drawGoalShape(ctx, this._nx(50), y, 0, Math.max(36, w * 0.12), Math.max(8, this.height * 0.042), 'F11 fija');
+      } else if (this.terreno === 'medio_campo_f11') {
+        // Área grande izquierda (portería fija F11)
+        const aw = w * 0.28;
+        const ah = h * 0.58;
+        ctx.strokeRect(x, this._ny(50) - ah / 2, aw, ah);
+
+        // Área pequeña izquierda
+        const pw = w * 0.1;
+        const ph = h * 0.26;
+        ctx.strokeRect(x, this._ny(50) - ph / 2, pw, ph);
+
+        // Punto penalti y arco
+        const penX = x + w * 0.19;
+        ctx.beginPath();
+        ctx.arc(penX, this._ny(50), Math.max(2.2, lw * 1.1), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(penX, this._ny(50), h * 0.14, -0.82, 0.82);
+        ctx.stroke();
+
+        // Semicírculo central en x=100
+        ctx.beginPath();
+        ctx.arc(x + w, this._ny(50), h * 0.16, Math.PI * 0.5, Math.PI * 1.5);
+        ctx.stroke();
+
+        // Portería fija F11 en fondo izquierdo
+        this._drawGoalShape(ctx, x, this._ny(50), -90, Math.max(36, h * 0.18), Math.max(8, this.width * 0.025), '');
+      } else if (this.terreno === 'campo_completo') {
+        // Línea media y círculo central
+        ctx.beginPath();
+        ctx.moveTo(this._nx(50), y);
+        ctx.lineTo(this._nx(50), y + h);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(this._nx(50), this._ny(50), h * 0.14, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(this._nx(50), this._ny(50), Math.max(2, lw), 0, Math.PI * 2);
+        ctx.fill();
+
+        // Áreas grandes y pequeñas
+        const aw = w * 0.165;
+        const ah = h * 0.56;
+        const pw = w * 0.058;
+        const ph = h * 0.27;
+        ctx.strokeRect(x, this._ny(50) - ah / 2, aw, ah);
+        ctx.strokeRect(x + w - aw, this._ny(50) - ah / 2, aw, ah);
+        ctx.strokeRect(x, this._ny(50) - ph / 2, pw, ph);
+        ctx.strokeRect(x + w - pw, this._ny(50) - ph / 2, pw, ph);
+
+        // Porterías
+        this._drawGoalShape(ctx, x, this._ny(50), -90, Math.max(28, h * 0.15), Math.max(7, this.width * 0.02), '');
+        this._drawGoalShape(ctx, x + w, this._ny(50), 90, Math.max(28, h * 0.15), Math.max(7, this.width * 0.02), '');
+      } else if (this.terreno === 'area') {
+        // Área grande ampliada
+        const aw = w * 0.58;
+        const ah = h * 0.78;
+        ctx.strokeRect(x, this._ny(50) - ah / 2, aw, ah);
+        const pw = w * 0.2;
+        const ph = h * 0.36;
+        ctx.strokeRect(x, this._ny(50) - ph / 2, pw, ph);
+        const penX = x + w * 0.38;
+        ctx.beginPath();
+        ctx.arc(penX, this._ny(50), Math.max(2.5, lw * 1.2), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(penX, this._ny(50), h * 0.19, -0.78, 0.78);
+        ctx.stroke();
+        this._drawGoalShape(ctx, x, this._ny(50), -90, Math.max(44, h * 0.22), Math.max(10, this.width * 0.028), '');
+      } else {
+        // "rectangulo": borde discontinuo suave en mitad para referencia
+        ctx.save();
+        ctx.setLineDash([6, 6]);
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+        ctx.beginPath();
+        ctx.moveTo(this._nx(50), y);
+        ctx.lineTo(this._nx(50), y + h);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    _drawGoalShape(ctx, cx, cy, deg, length, depth, label) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate((deg * Math.PI) / 180);
+
+      // La boca queda sobre y=0 y la red se extiende hacia y = -depth
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = Math.max(1.8, this.width / 290);
+      ctx.fillRect(-length / 2, -depth, length, depth);
+      ctx.strokeRect(-length / 2, -depth, length, depth);
+
+      // Retícula de red
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.lineWidth = 0.8;
+      const cols = 6;
+      for (let i = 1; i < cols; i++) {
+        const gx = -length / 2 + (length / cols) * i;
+        ctx.beginPath();
+        ctx.moveTo(gx, -depth);
+        ctx.lineTo(gx, 0);
+        ctx.stroke();
+      }
+
+      if (label) {
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = `800 ${Math.max(8, this.width * 0.017)}px system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(label, 0, -depth - 2);
+      }
+
+      ctx.restore();
+    }
+
+    _drawZones(ctx) {
+      for (const z of this.zonas) {
+        const zx = this._nx(z.x || 0);
+        const zy = this._ny(z.y || 0);
+        const zw = ((z.w || 0) / 100) * this.field.w;
+        const zh = ((z.h || 0) / 100) * this.field.h;
+
+        ctx.save();
+        if (z.color) {
+          ctx.fillStyle = z.color;
+          ctx.fillRect(zx, zy, zw, zh);
+        }
+        if (z.borde) {
+          ctx.strokeStyle = z.borde;
+          ctx.lineWidth = Math.max(1.3, this.width / 380);
+          if (z.discontinua) ctx.setLineDash([6, 5]);
+          ctx.strokeRect(zx, zy, zw, zh);
+        }
+        if (z.etiqueta) {
+          ctx.setLineDash([]);
+          ctx.fillStyle = 'rgba(255,255,255,0.92)';
+          ctx.font = `800 ${Math.max(9, this.width * 0.019)}px system-ui, sans-serif`;
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'top';
+          ctx.shadowColor = 'rgba(0,0,0,0.75)';
+          ctx.shadowBlur = 3;
+          ctx.fillText(z.etiqueta, zx + 5, zy + 4);
+        }
+        ctx.restore();
+      }
+    }
+
+    _drawMaterial(ctx) {
+      const unit = Math.max(6, this.width / 55);
+      for (const m of this.material) {
+        const mx = this._nx(m.x || 0);
+        const my = this._ny(m.y || 0);
+        ctx.save();
+        if (m.tipo === 'cono') {
+          ctx.translate(mx, my);
+          ctx.beginPath();
+          ctx.moveTo(0, -unit * 0.72);
+          ctx.lineTo(unit * 0.6, unit * 0.52);
+          ctx.lineTo(-unit * 0.6, unit * 0.52);
+          ctx.closePath();
+          ctx.fillStyle = m.color || '#F97316';
+          ctx.fill();
+          ctx.lineWidth = 1.4;
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.stroke();
+        } else if (m.tipo === 'pica') {
+          ctx.beginPath();
+          ctx.arc(mx, my, unit * 0.36, 0, Math.PI * 2);
+          ctx.fillStyle = m.color || '#FACC15';
+          ctx.fill();
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = '#0F172A';
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(mx, my);
+          ctx.lineTo(mx, my - unit * 1.1);
+          ctx.lineWidth = 2.4;
+          ctx.strokeStyle = m.color || '#FACC15';
+          ctx.stroke();
+        } else if (m.tipo === 'porteria') {
+          const rot = Number(m.rotacion) || 0;
+          const lbl = m.etiqueta || (m.supletoria ? 'Supl. F11' : '');
+          this._drawGoalShape(ctx, mx, my, rot, Math.max(36, this.field.h * 0.18), Math.max(8, this.width * 0.025), lbl);
+        } else if (m.tipo === 'mini_porteria') {
+          const rot = Number(m.rotacion) || 0;
+          this._drawGoalShape(ctx, mx, my, rot, Math.max(20, this.field.h * 0.11), Math.max(6, this.width * 0.017), m.etiqueta || '');
+        }
+        ctx.restore();
+      }
+    }
+
+    _drawArrows(ctx) {
+      const step = this.pasos[this.stepIndex];
+      if (!step || !Array.isArray(step.flechas)) return;
+
+      for (const f of step.flechas) {
+        if (!Array.isArray(f.desde) || !Array.isArray(f.hasta)) continue;
+        const x1 = this._nx(f.desde[0]);
+        const y1 = this._ny(f.desde[1]);
+        const x2 = this._nx(f.hasta[0]);
+        const y2 = this._ny(f.hasta[1]);
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const len = Math.hypot(dx, dy);
+        if (len < 6) continue;
+
+        const angle = Math.atan2(dy, dx);
+        const head = Math.max(7, Math.min(12, this.width / 55));
+
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        const isPass = f.tipo === 'pase';
+        const isDribble = f.tipo === 'conduccion';
+        ctx.strokeStyle = f.color || (isPass ? '#FDE047' : isDribble ? '#38BDF8' : '#FFFFFF');
+        ctx.fillStyle = ctx.strokeStyle;
+        ctx.lineWidth = Math.max(2, Math.min(3.2, this.width / 210));
+        ctx.shadowColor = 'rgba(0,0,0,0.6)';
+        ctx.shadowBlur = 3;
+
+        if (isPass) {
+          ctx.setLineDash([7, 6]);
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2 - Math.cos(angle) * head * 0.7, y2 - Math.sin(angle) * head * 0.7);
+          ctx.stroke();
+        } else if (isDribble) {
+          const waves = Math.max(3, Math.floor(len / 14));
+          const amp = Math.max(3, this.width / 165);
+          const nx = -Math.sin(angle);
+          const ny = Math.cos(angle);
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          const steps = waves * 6;
+          const endLen = len - head * 0.7;
+          for (let i = 1; i <= steps; i++) {
+            const frac = i / steps;
+            const d = frac * endLen;
+            const off = Math.sin(frac * waves * Math.PI * 2) * amp;
+            ctx.lineTo(x1 + Math.cos(angle) * d + nx * off, y1 + Math.sin(angle) * d + ny * off);
+          }
+          ctx.stroke();
+        } else {
+          // Carrera continua
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2 - Math.cos(angle) * head * 0.7, y2 - Math.sin(angle) * head * 0.7);
+          ctx.stroke();
+        }
+
+        // Punta de flecha
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - head * Math.cos(angle - Math.PI / 6), y2 - head * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(x2 - head * Math.cos(angle + Math.PI / 6), y2 - head * Math.sin(angle + Math.PI / 6));
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    _drawPlayers(ctx) {
+      const sA = this.pasos[this.stepIndex] || {};
+      const sB = this.isPlaying && this.stepIndex < this.pasos.length - 1
+        ? this.pasos[this.stepIndex + 1]
+        : sA;
+      const t = this.isPlaying ? easeInOutCubic(clamp01(this.interp)) : 0;
+      const r = Math.max(10.5, Math.min(18.5, this.width / 37));
+
+      for (const j of this.jugadores) {
+        if (j.oculto) continue;
+        const pA = sA.posiciones && sA.posiciones[j.id];
+        const pB = sB.posiciones && sB.posiciones[j.id];
+        const posA = Array.isArray(pA) ? pA : (Array.isArray(pB) ? pB : null);
+        if (!posA) continue;
+        const posB = Array.isArray(pB) ? pB : posA;
+
+        const x = this._nx(lerp(posA[0], posB[0], t));
+        const y = this._ny(lerp(posA[1], posB[1], t));
+        const bg = this.colors[j.equipo] || '#2563EB';
+        const fg = isLightHex(bg) ? '#090D16' : '#FFFFFF';
+        const isHighlighted = Boolean(
+          this.highlightPlayer && j.nombre && normalizeName(j.nombre) === this.highlightPlayer
+        );
+
+        ctx.save();
+        if (isHighlighted) {
+          // Halo doble de alto contraste para destacar la ficha del jugador elegido
+          ctx.beginPath();
+          ctx.arc(x, y, r + 9, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(250, 204, 21, 0.36)';
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(x, y, r + 4, 0, Math.PI * 2);
+          ctx.lineWidth = Math.max(2.6, r * 0.24);
+          ctx.strokeStyle = '#FDE047';
+          ctx.stroke();
+        }
+
+        // Sombra suave
+        ctx.beginPath();
+        ctx.arc(x, y + 2, r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+        ctx.fill();
+
+        // Ficha
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fillStyle = bg;
+        ctx.fill();
+        ctx.lineWidth = Math.max(1.8, r * 0.16);
+        ctx.strokeStyle = isHighlighted ? '#090D16' : '#FFFFFF';
+        ctx.stroke();
+
+        // Posición / iniciales dentro del círculo
+        const txt = String(j.etiqueta ?? j.id);
+        const fontPx = Math.max(7.2, Math.min(r * 0.9, txt.length >= 3 ? r * 0.62 : r * 0.88));
+        ctx.fillStyle = fg;
+        ctx.font = `900 ${fontPx}px system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(txt, x, y + 0.5);
+
+        // Nombre corto debajo de la ficha (toggle visible u obligatorio si está resaltado)
+        if (j.nombre && (this.showNames || isHighlighted)) {
+          const nameTxt = String(j.nombre);
+          const nFontPx = Math.max(8, Math.min(11.5, this.width / 66));
+          ctx.font = `800 ${nFontPx}px system-ui, sans-serif`;
+          const tw = ctx.measureText(nameTxt).width;
+          const padX = 4.5;
+          const boxW = tw + padX * 2;
+          const boxH = nFontPx + 4.5;
+          const by = y + r + (isHighlighted ? 5.5 : 2.5);
+          const bx = x - boxW / 2;
+
+          ctx.fillStyle = isHighlighted ? '#FACC15' : 'rgba(9, 14, 26, 0.84)';
+          ctx.beginPath();
+          if (ctx.roundRect) {
+            ctx.roundRect(bx, by, boxW, boxH, 4);
+          } else {
+            ctx.rect(bx, by, boxW, boxH);
+          }
+          ctx.fill();
+          if (isHighlighted) {
+            ctx.lineWidth = 1.2;
+            ctx.strokeStyle = '#090D16';
+            ctx.stroke();
+          }
+
+          ctx.fillStyle = isHighlighted ? '#090D16' : '#FFFFFF';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(nameTxt, x, by + boxH / 2 + 0.4);
+        }
+
+        ctx.restore();
+      }
+    }
+
+    _drawBall(ctx) {
+      const sA = this.pasos[this.stepIndex] || {};
+      const sB = this.isPlaying && this.stepIndex < this.pasos.length - 1
+        ? this.pasos[this.stepIndex + 1]
+        : sA;
+      const bA = Array.isArray(sA.balon) ? sA.balon : null;
+      const bB = Array.isArray(sB.balon) ? sB.balon : bA;
+      if (!bA) return;
+
+      // Balón un poco más rápido que los jugadores durante los pases
+      const t = this.isPlaying ? easeInOutCubic(clamp01(this.interp * 1.15)) : 0;
+      const x = this._nx(lerp(bA[0], bB[0], t));
+      const y = this._ny(lerp(bA[1], bB[1], t));
+      const r = Math.max(5.5, Math.min(9.5, this.width / 72));
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x, y + 1.5, r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = '#090D16';
+      ctx.stroke();
+
+      // Pentágono central
+      ctx.beginPath();
+      ctx.arc(x, y, r * 0.42, 0, Math.PI * 2);
+      ctx.fillStyle = '#090D16';
+      ctx.fill();
+      ctx.restore();
+    }
+
+    _drawStrokes(ctx) {
+      if (this.strokes.length === 0) return;
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = Math.max(2.6, this.width / 190);
+
+      for (const stroke of this.strokes) {
+        if (!stroke.points || stroke.points.length < 1) continue;
+        ctx.strokeStyle = stroke.color || '#FFFFFF';
+        ctx.beginPath();
+        const [x0, y0] = stroke.points[0];
+        ctx.moveTo(this._nx(x0), this._ny(y0));
+        if (stroke.points.length === 1) {
+          ctx.lineTo(this._nx(x0) + 0.5, this._ny(y0) + 0.5);
+        } else {
+          for (let i = 1; i < stroke.points.length; i++) {
+            const [xi, yi] = stroke.points[i];
+            ctx.lineTo(this._nx(xi), this._ny(yi));
+          }
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  window.TacticalBoard = TacticalBoard;
+})();

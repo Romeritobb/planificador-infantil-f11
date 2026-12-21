@@ -1,0 +1,34 @@
+{
+  "sesiones": [
+    {
+      "microcicloId": "2026-S51",
+      "fecha": "2026-12-16",
+      "dia": "Miércoles",
+      "objetivoDia": "Amplitud, centros laterales y ocupación de área",
+      "tareas": [
+        {
+          "nombre": "Oleadas 4v3 + llegada de banda opuesta",
+          "objetivoTactico": "Finalización",
+          "tipo": "Tarea principal",
+          "espacio": "Medio campo F11 con portería supletoria",
+          "duracionMin": 22
+        }
+      ]
+    },
+    {
+      "microcicloId": "2026-S51",
+      "fecha": "2026-12-14",
+      "dia": "Lunes",
+      "objetivoDia": "Conservación bajo presión y cambio de orientación",
+      "tareas": [
+        {
+          "nombre": "Doble rondo simultáneo 6v2 con cambio de sector",
+          "objetivoTactico": "Conservación de balón",
+          "tipo": "Activación",
+          "espacio": "2 rectángulos de 12x12 m",
+          "duracionMin": 12
+        }
+      ]
+    }
+  ]
+}

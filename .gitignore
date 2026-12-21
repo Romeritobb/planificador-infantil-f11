@@ -1,0 +1,7 @@
+# Reglas privadas locales (NO subir a GitHub Pages)
+GEMINI.md
+.agents/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
