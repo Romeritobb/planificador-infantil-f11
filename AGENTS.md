@@ -229,3 +229,11 @@ Antes de hacer `git push` o ejecutar `publicar.bat`, regenerar `data/jugadores.j
 - `pos` válidas: `POR`, `DFC`, `LAT`, `MED`, `DEL`, `POL`.
 - `linea` válidas: `POR`, `DEF`, `MED`, `ATA`, `POL`.
 - **Posición real en ejercicios:** `"POL"` en `plantilla.json` indica únicamente que el jugador aún no tiene rol fijo en el equipo; en las fichas de cada ejercicio (`pizarra.jugadores[].etiqueta`) debe figurar **siempre la posición real** que ocupa en esa tarea (`POR`, `DFC`, `LAT`, `MED`, `DEL`, etc.), nunca `"POL"`.
+
+---
+
+## 8. Etiquetas para el Adaptador Inteligente Offline (`js/adaptador.js`)
+- En cada bloque de `data/semana_actual.json`, añadir siempre:
+  - `"formato_base"`: uno de estos valores exactos: `"subgrupos"`, `"2_equipos"`, `"3_equipos"`, `"abp"` o `"sin_balon"`.
+  - `"jugadores_previstos"`: `{ "por": X, "jug": Y }` (ej. `{ "por": 2, "jug": 16 }`).
+- Estas etiquetas permiten que el adaptador offline de la vista del entrenador (`index.html`) calcule instantáneamente la adaptación exacta de equipos, comodines, porterías y espacio cuando hay bajas de última hora.

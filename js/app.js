@@ -15,12 +15,16 @@
     notesMap: {},
     timers: [],
     boards: new Map(), // blockId -> TacticalBoard
-    blockRefs: new Map(), // blockId -> { block, equiposContainer }
+    blockRefs: new Map(), // blockId -> { block, equiposContainer, adapterContainer }
     openBlocks: new Set(),
     fsContext: null, // { board, sourceBoard, block }
     attendance: null,
     liveTeams: null,
-    playersById: new Map()
+    playersById: new Map(),
+    presentPlayers: [],
+    absentIds: new Set(),
+    adapterAnalysis: null,
+    adapterViewMode: 'adapted' // 'adapted' | 'original'
   };
 
   // Referencias DOM
@@ -58,6 +62,11 @@
   const $dayTotalMin = $('day-total-min');
   const $btnSharePlayers = $('btn-share-players');
   const $shareHint = $('share-hint');
+  const $adapterBar = $('adapter-bar');
+  const $adapterSummary = $('adapter-summary');
+  const $adapterSub = $('adapter-sub');
+  const $btnAdapterApply = $('btn-adapter-apply');
+  const $btnAdapterToggle = $('btn-adapter-toggle');
   const $blocksContainer = $('blocks-container');
 
   const $historySearch = $('history-search');
@@ -335,113 +344,227 @@
   }
 
   function buildLiveTaskMapping(block) {
-    if (!state.liveTeams || !Array.isArray(state.liveTeams) || state.liveTeams.length === 0) {
+    const adapterInfo = state.adapterAnalysis?.blocksById?.get(block.id) || null;
+    const activeNotice = state.adapterViewMode === 'adapted' && state.adapterAnalysis?.isAdapted
+      ? (adapterInfo?.boardNotice || '')
+      : '';
+
+    if (state.adapterViewMode === 'original') {
       return {
         isLive: false,
+        isCleaned: false,
         equipos: block.equipos || [],
-        pizarraJugadores: block.pizarra?.jugadores || []
+        pizarraJugadores: block.pizarra?.jugadores || [],
+        notice: ''
       };
     }
 
-    const resolvePlayers = (team) => (team.playerIds || [])
-      .map((id) => state.playersById.get(id))
-      .filter(Boolean);
-
-    const equipos = state.liveTeams
-      .map((t) => ({
-        nombre: t.nombre,
-        color: t.color,
-        jugadores: resolvePlayers(t).map((p) => p.nombre)
-      }))
-      .filter((eq) => eq.jugadores.length > 0);
-
     const origJug = block.pizarra?.jugadores || [];
-    if (origJug.length === 0) {
-      return { isLive: true, equipos, pizarraJugadores: [] };
+
+    // Caso 1: reparto manual o sugerido en vivo desde Asistencia
+    if (state.liveTeams && Array.isArray(state.liveTeams) && state.liveTeams.length > 0) {
+      const resolvePlayers = (team) => (team.playerIds || [])
+        .map((id) => state.playersById.get(id))
+        .filter(Boolean);
+
+      const equipos = state.liveTeams
+        .map((t) => ({
+          nombre: t.nombre,
+          color: t.color,
+          jugadores: resolvePlayers(t).map((p) => p.nombre)
+        }))
+        .filter((eq) => eq.jugadores.length > 0);
+
+      if (origJug.length === 0) {
+        return { isLive: true, isCleaned: false, equipos, pizarraJugadores: [], notice: activeNotice };
+      }
+
+      const assignedById = new Map();
+      const byColor = new Map();
+      for (const t of state.liveTeams) {
+        byColor.set(t.color, resolvePlayers(t));
+      }
+
+      const porPresentes = [];
+      for (const list of byColor.values()) {
+        for (const p of list) {
+          if (p.linea === 'POR') porPresentes.push({ player: p, liveColor: 'P' });
+        }
+      }
+
+      const gkSlots = origJug.filter((j) => j.equipo === 'P');
+      const fieldA = origJug.filter((j) => j.equipo === 'A');
+      const fieldB = origJug.filter((j) => j.equipo === 'B');
+      const fieldC = origJug.filter((j) => j.equipo === 'C');
+
+      const usedGkNames = new Set();
+      if (gkSlots.length > 0) {
+        const gkRes = assignTaggedSlots(gkSlots, porPresentes, 'P');
+        for (const [k, v] of gkRes.assigned.entries()) {
+          assignedById.set(k, v);
+          usedGkNames.add(v.nombre);
+        }
+        for (const slot of gkRes.unassignedSlots) {
+          assignedById.set(slot.id, { ...slot, oculto: true });
+        }
+      }
+
+      const makePool = (color) => (byColor.get(color) || [])
+        .filter((p) => (
+          gkSlots.length === 0
+            ? p.linea !== 'POR'
+            : !(p.linea === 'POR' && usedGkNames.has(p.nombre))
+        ))
+        .map((player) => ({ player, liveColor: color }));
+
+      const poolA = makePool('A');
+      const poolB = makePool('B');
+      const poolG = makePool('G');
+      const poolC = makePool('C');
+
+      const unassignedSlots = [];
+      const leftoverItems = [];
+      const record = (res) => {
+        for (const [k, v] of res.assigned.entries()) assignedById.set(k, v);
+        unassignedSlots.push(...res.unassignedSlots);
+        leftoverItems.push(...res.leftoverItems);
+      };
+
+      record(assignTaggedSlots(fieldA, poolA));
+      record(assignTaggedSlots(fieldB, poolB));
+
+      if (poolC.length > 0) {
+        record(assignTaggedSlots(fieldC, poolC));
+        leftoverItems.push(...poolG);
+      } else if (poolG.length > 0) {
+        record(assignTaggedSlots(fieldC, poolG));
+      } else if (fieldB.length === 0 && fieldC.length > 0) {
+        const resB = assignTaggedSlots(fieldC, leftoverItems.splice(0, leftoverItems.length));
+        for (const [k, v] of resB.assigned.entries()) assignedById.set(k, v);
+        unassignedSlots.push(...resB.unassignedSlots);
+        leftoverItems.push(...resB.leftoverItems);
+      } else {
+        unassignedSlots.push(...fieldC);
+      }
+
+      if (unassignedSlots.length > 0) {
+        const spillRes = assignTaggedSlots(unassignedSlots, leftoverItems);
+        for (const [k, v] of spillRes.assigned.entries()) assignedById.set(k, v);
+        for (const slot of spillRes.unassignedSlots) {
+          assignedById.set(slot.id, { ...slot, oculto: true });
+        }
+      }
+
+      const mapped = origJug.map((j) => assignedById.get(j.id) || j);
+      return { isLive: true, isCleaned: false, equipos, pizarraJugadores: mapped, notice: activeNotice };
     }
 
-    const assignedById = new Map();
-    const byColor = new Map();
-    for (const t of state.liveTeams) {
-      byColor.set(t.color, resolvePlayers(t));
-    }
+    // Caso 2: sin reparto manual activo, pero hay bajas -> limpiar jugadores fantasma de la pizarra
+    if (state.absentIds.size > 0 && state.playersById.size > 0) {
+      const absentNames = new Set();
+      for (const id of state.absentIds) {
+        const p = state.playersById.get(id);
+        if (p && p.nombre) absentNames.add(normalizeText(p.nombre));
+      }
 
-    const porPresentes = [];
-    for (const list of byColor.values()) {
-      for (const p of list) {
-        if (p.linea === 'POR') porPresentes.push({ player: p, liveColor: 'P' });
+      const hasAbsentInBlock = (block.equipos || []).some((eq) =>
+        (eq.jugadores || []).some((nm) => absentNames.has(normalizeText(nm)))
+      ) || origJug.some((j) => j.nombre && absentNames.has(normalizeText(j.nombre)));
+
+      if (hasAbsentInBlock) {
+        const equipos = (block.equipos || []).map((eq) => ({
+          ...eq,
+          jugadores: (eq.jugadores || []).filter((nm) => !absentNames.has(normalizeText(nm)))
+        })).filter((eq) => eq.jugadores.length > 0);
+
+        const presentByName = new Map();
+        for (const p of state.presentPlayers) {
+          if (p && p.nombre) presentByName.set(normalizeText(p.nombre), p);
+        }
+
+        const usedNames = new Set();
+        const mapped = origJug.map((j) => {
+          const norm = normalizeText(j.nombre || '');
+          if (norm && absentNames.has(norm)) {
+            return { ...j, __vacant: true, oculto: true };
+          }
+          if (norm) usedNames.add(norm);
+          return { ...j, oculto: false };
+        });
+
+        const gkSlotsPresent = origJug.some((j) => j.equipo === 'P');
+        const freePresent = state.presentPlayers.filter((p) => (
+          p && p.nombre && !usedNames.has(normalizeText(p.nombre))
+        ));
+
+        for (let i = 0; i < mapped.length; i++) {
+          const slot = mapped[i];
+          if (!slot.__vacant) continue;
+          const isGkSlot = slot.equipo === 'P';
+          const pool = freePresent.filter((p) => (
+            isGkSlot ? p.linea === 'POR' : (gkSlotsPresent ? p.linea !== 'POR' : p.linea !== 'POR')
+          ));
+          if (pool.length === 0) {
+            mapped[i] = { ...slot, __vacant: undefined, oculto: true };
+            continue;
+          }
+          let bestIdx = 0;
+          let bestScore = -1;
+          for (let k = 0; k < pool.length; k++) {
+            const sc = posAffinityScore(slot.etiqueta, pool[k]);
+            if (sc > bestScore) { bestScore = sc; bestIdx = k; }
+          }
+          const chosen = pool[bestIdx];
+          const removeAt = freePresent.indexOf(chosen);
+          if (removeAt !== -1) freePresent.splice(removeAt, 1);
+          const realLabel = chosen.pos === 'POL'
+            ? (slot.etiqueta && slot.etiqueta !== 'POL' ? slot.etiqueta : 'LAT')
+            : chosen.pos;
+          mapped[i] = { ...slot, __vacant: undefined, etiqueta: realLabel, nombre: chosen.nombre, oculto: false };
+        }
+
+        return { isLive: false, isCleaned: true, equipos, pizarraJugadores: mapped, notice: activeNotice };
       }
     }
 
-    const gkSlots = origJug.filter((j) => j.equipo === 'P');
-    const fieldA = origJug.filter((j) => j.equipo === 'A');
-    const fieldB = origJug.filter((j) => j.equipo === 'B');
-    const fieldC = origJug.filter((j) => j.equipo === 'C');
-
-    // Porteros presentes primero solo si la tarea tiene fichas de portero
-    const usedGkNames = new Set();
-    if (gkSlots.length > 0) {
-      const gkRes = assignTaggedSlots(gkSlots, porPresentes, 'P');
-      for (const [k, v] of gkRes.assigned.entries()) {
-        assignedById.set(k, v);
-        usedGkNames.add(v.nombre);
-      }
-      for (const slot of gkRes.unassignedSlots) {
-        assignedById.set(slot.id, { ...slot, oculto: true });
-      }
-    }
-
-    // En tareas sin porteros (gkSlots === 0), excluir POR para no desplazar jugadores de campo
-    const makePool = (color) => (byColor.get(color) || [])
-      .filter((p) => (
-        gkSlots.length === 0
-          ? p.linea !== 'POR'
-          : !(p.linea === 'POR' && usedGkNames.has(p.nombre))
-      ))
-      .map((player) => ({ player, liveColor: color }));
-
-    const poolA = makePool('A');
-    const poolB = makePool('B');
-    const poolG = makePool('G');
-    const poolC = makePool('C');
-
-    const unassignedSlots = [];
-    const leftoverItems = [];
-    const record = (res) => {
-      for (const [k, v] of res.assigned.entries()) assignedById.set(k, v);
-      unassignedSlots.push(...res.unassignedSlots);
-      leftoverItems.push(...res.leftoverItems);
+    return {
+      isLive: false,
+      isCleaned: false,
+      equipos: block.equipos || [],
+      pizarraJugadores: origJug,
+      notice: activeNotice
     };
+  }
 
-    // Pasada 1: coherencia espacial conservando el color real en vivo de cada jugador
-    record(assignTaggedSlots(fieldA, poolA));
-    record(assignTaggedSlots(fieldB, poolB));
-
-    if (poolC.length > 0) {
-      record(assignTaggedSlots(fieldC, poolC));
-      leftoverItems.push(...poolG);
-    } else if (poolG.length > 0) {
-      record(assignTaggedSlots(fieldC, poolG));
-    } else if (fieldB.length === 0 && fieldC.length > 0) {
-      const resB = assignTaggedSlots(fieldC, leftoverItems.splice(0, leftoverItems.length));
-      for (const [k, v] of resB.assigned.entries()) assignedById.set(k, v);
-      unassignedSlots.push(...resB.unassignedSlots);
-      leftoverItems.push(...resB.leftoverItems);
-    } else {
-      unassignedSlots.push(...fieldC);
+  function renderBlockAdapterBox(container, block) {
+    if (!container) return;
+    const analysis = state.adapterAnalysis;
+    const info = analysis?.blocksById?.get(block.id);
+    if (!analysis || !analysis.isAdapted || state.adapterViewMode === 'original' || !info || !info.isPractical) {
+      container.hidden = true;
+      container.innerHTML = '';
+      return;
     }
 
-    // Pasada 2: repartir equipos desiguales, Verde (G) o Comodines extra (C) con su color real
-    if (unassignedSlots.length > 0) {
-      const spillRes = assignTaggedSlots(unassignedSlots, leftoverItems);
-      for (const [k, v] of spillRes.assigned.entries()) assignedById.set(k, v);
-      for (const slot of spillRes.unassignedSlots) {
-        assignedById.set(slot.id, { ...slot, oculto: true });
-      }
+    const rows = [];
+    if (info.formatLabel) {
+      const note = info.tacticalNote ? ` <span class="muted-text">· ${escapeHtml(info.tacticalNote)}</span>` : '';
+      rows.push(`<div class="adapter-row"><span class="adapter-tag is-format">Formato</span><strong>${escapeHtml(info.formatLabel)}</strong>${note}</div>`);
+    }
+    if (info.gkNote) {
+      rows.push(`<div class="adapter-row"><span class="adapter-tag is-gk">Porterías</span><span>${escapeHtml(info.gkNote)}</span></div>`);
+    }
+    if (info.spaceNote) {
+      rows.push(`<div class="adapter-row"><span class="adapter-tag is-space">Espacio</span><span>${escapeHtml(info.spaceNote)}</span></div>`);
     }
 
-    const mapped = origJug.map((j) => assignedById.get(j.id) || j);
-    return { isLive: true, equipos, pizarraJugadores: mapped };
+    if (rows.length === 0) {
+      container.hidden = true;
+      container.innerHTML = '';
+      return;
+    }
+    container.hidden = false;
+    container.innerHTML = rows.join('');
   }
 
   function renderBlockTeamsSection(container, block) {
@@ -468,25 +591,74 @@
         </div>
       `;
     }).join('');
-    const liveBadge = mapping.isLive ? ' <span class="badge badge-ok">En vivo · Asistencia</span>' : '';
+    const liveBadge = mapping.isLive
+      ? ' <span class="badge badge-ok">En vivo · Asistencia</span>'
+      : (mapping.isCleaned ? ' <span class="badge badge-load">Adaptado · Sin bajas</span>' : '');
     container.innerHTML = `
       <div class="board-section-title">Reparto de petos / grupos${liveBadge}</div>
       <div class="task-teams-grid">${eqHtml}</div>
     `;
   }
 
+  function getActiveSession() {
+    const sesiones = state.weekData?.sesiones || [];
+    return sesiones.find((s) => s.id === state.activeDayId) || sesiones[0] || null;
+  }
+
+  function refreshAdaptationUI() {
+    const session = getActiveSession();
+    const allPlayers = Array.from(state.playersById.values());
+    if (window.SessionAdapter && session && allPlayers.length > 0 && state.presentPlayers.length > 0) {
+      state.adapterAnalysis = window.SessionAdapter.analyzeSession(session, state.presentPlayers, allPlayers);
+    } else if (window.SessionAdapter && session && allPlayers.length > 0 && state.absentIds.size === allPlayers.length) {
+      state.adapterAnalysis = window.SessionAdapter.analyzeSession(session, [], allPlayers);
+    } else {
+      state.adapterAnalysis = null;
+    }
+
+    const a = state.adapterAnalysis;
+    if ($adapterBar) {
+      if (!a || !a.isAdapted) {
+        $adapterBar.hidden = true;
+      } else {
+        $adapterBar.hidden = false;
+        const d = a.deltaTotal;
+        const deltaTxt = d < 0 ? `${d} baja${d === -1 ? '' : 's'}` : (d > 0 ? `+${d} extra` : 'mismo total, distinto nº POR');
+        if ($adapterSummary) {
+          $adapterSummary.textContent = `Adaptado en vivo a ${a.present.jug} JUG + ${a.present.por} POR (${deltaTxt})`;
+        }
+        if ($adapterSub) {
+          $adapterSub.textContent = a.primarySuggestion
+            ? `Sugerencia principal: ${a.primarySuggestion.formatLabel}${state.adapterViewMode === 'original' ? ' (viendo plan original)' : ''}`
+            : `Previsto: ${a.planned.jug} JUG + ${a.planned.por} POR`;
+        }
+        if ($btnAdapterToggle) {
+          $btnAdapterToggle.textContent = state.adapterViewMode === 'original' ? 'Ver adaptado' : 'Ver original';
+        }
+        if ($btnAdapterApply) {
+          $btnAdapterApply.disabled = !a.primarySuggestion;
+        }
+      }
+    }
+
+    applyLiveTeamsToWeekUI();
+  }
+
   function applyLiveTeamsToWeekUI() {
     for (const [blockId, ref] of state.blockRefs.entries()) {
+      renderBlockAdapterBox(ref.adapterContainer, ref.block);
       renderBlockTeamsSection(ref.equiposContainer, ref.block);
       const board = state.boards.get(blockId);
       if (board && ref.block.pizarra) {
         const mapping = buildLiveTaskMapping(ref.block);
         board.updatePlayers(mapping.pizarraJugadores);
+        board.setNotice(mapping.notice || '');
       }
     }
     if (state.fsContext && state.fsContext.block?.pizarra) {
       const mapping = buildLiveTaskMapping(state.fsContext.block);
       state.fsContext.board.updatePlayers(mapping.pizarraJugadores);
+      state.fsContext.board.setNotice(mapping.notice || '');
     }
   }
 
@@ -577,6 +749,8 @@
       const card = createBlockCard(block);
       $blocksContainer.appendChild(card);
     }
+
+    refreshAdaptationUI();
   }
 
   function createBlockCard(block) {
@@ -648,6 +822,13 @@
     `;
     body.appendChild(specs);
 
+    // Bloque de adaptación offline en vivo (oculto si no hay bajas ni diferencias)
+    const adapterBox = document.createElement('div');
+    adapterBox.className = 'block-adapter-box';
+    adapterBox.hidden = true;
+    renderBlockAdapterBox(adapterBox, block);
+    body.appendChild(adapterBox);
+
     // Descripción
     if (block.descripcion) {
       const desc = document.createElement('p');
@@ -674,7 +855,7 @@
     renderBlockTeamsSection(eqWrap, block);
     body.appendChild(eqWrap);
 
-    state.blockRefs.set(block.id, { block, equiposContainer: eqWrap });
+    state.blockRefs.set(block.id, { block, equiposContainer: eqWrap, adapterContainer: adapterBox });
 
     // Cronómetro
     const timerEl = document.createElement('div');
@@ -693,6 +874,7 @@
       const mapping = buildLiveTaskMapping(block);
       const pizarraData = { ...block.pizarra, jugadores: mapping.pizarraJugadores };
       const board = new window.TacticalBoard(pizarraData, boardHost, {
+        notice: mapping.notice || '',
         onFullscreen: (srcBoard) => openFullscreen(block, srcBoard)
       });
       state.boards.set(block.id, board);
@@ -772,6 +954,7 @@
       initialSpeed: prevState.speed,
       showNames: prevState.showNames,
       highlightPlayer: prevState.highlightPlayer,
+      notice: mapping.notice || '',
       autoPlay: prevState.isPlaying
     });
 
@@ -1037,6 +1220,12 @@
           state.liveTeams = liveTeams;
           state.playersById = byId || new Map();
           applyLiveTeamsToWeekUI();
+        },
+        onAttendanceChanged: (presentPlayers, absentIds, byId) => {
+          state.presentPlayers = presentPlayers || [];
+          state.absentIds = absentIds instanceof Set ? absentIds : new Set();
+          state.playersById = byId || new Map();
+          refreshAdaptationUI();
         }
       });
       window.__arandaAttendance = state.attendance;
@@ -1044,6 +1233,23 @@
         window.FirebaseSync.attachAttendance(state.attendance);
       }
       state.attendance.load();
+    }
+
+    if ($btnAdapterApply) {
+      $btnAdapterApply.addEventListener('click', () => {
+        const sug = state.adapterAnalysis?.primarySuggestion;
+        if (!sug || !state.attendance || typeof state.attendance.applySuggestedSplit !== 'function') return;
+        state.adapterViewMode = 'adapted';
+        state.attendance.applySuggestedSplit(sug.teamCount, sug.comodinesCount);
+        refreshAdaptationUI();
+      });
+    }
+
+    if ($btnAdapterToggle) {
+      $btnAdapterToggle.addEventListener('click', () => {
+        state.adapterViewMode = state.adapterViewMode === 'original' ? 'adapted' : 'original';
+        refreshAdaptationUI();
+      });
     }
 
     loadData(false);

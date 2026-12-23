@@ -68,6 +68,7 @@
       this.readOnly = Boolean(options.readOnly);
       this.showNames = options.showNames !== undefined ? Boolean(options.showNames) : true;
       this.highlightPlayer = options.highlightPlayer ? normalizeName(options.highlightPlayer) : '';
+      this.notice = String(options.notice || '');
 
       this.colors = Object.assign({}, DEFAULT_COLORS, this.data.colores || {});
       this.jugadores = Array.isArray(this.data.jugadores) ? this.data.jugadores : [];
@@ -408,6 +409,11 @@
       this.render();
     }
 
+    setNotice(text) {
+      this.notice = String(text || '');
+      this.render();
+    }
+
     updatePlayers(newJugadores) {
       this.jugadores = Array.isArray(newJugadores) ? newJugadores : [];
       this.hasPlayerNames = this.jugadores.some((j) => Boolean(j && j.nombre && !j.oculto));
@@ -424,6 +430,7 @@
         speed: this.speed,
         showNames: this.showNames,
         highlightPlayer: this.highlightPlayer,
+        notice: this.notice,
         strokes: this.strokes
       };
     }
@@ -531,6 +538,7 @@
       this._drawPlayers(ctx);
       this._drawBall(ctx);
       this._drawStrokes(ctx);
+      this._drawNotice(ctx);
 
       ctx.restore();
     }
@@ -1014,6 +1022,54 @@
         }
         ctx.stroke();
       }
+      ctx.restore();
+    }
+
+    _drawNotice(ctx) {
+      if (!this.notice) return;
+      const text = `⚠ ${this.notice}`;
+      const maxW = Math.max(120, this.width - 118);
+      const fontPx = Math.max(9.5, Math.min(12, this.width / 52));
+
+      ctx.save();
+      ctx.font = `800 ${fontPx}px system-ui, sans-serif`;
+      let shown = text;
+      if (ctx.measureText(shown).width > maxW - 18) {
+        while (shown.length > 6 && ctx.measureText(`${shown}…`).width > maxW - 18) {
+          shown = shown.slice(0, -1);
+        }
+        shown = `${shown}…`;
+      }
+      const tw = ctx.measureText(shown).width;
+      const padX = 9;
+      const boxW = tw + padX * 2;
+      const boxH = fontPx + 10;
+      const bx = 10;
+      const by = 10;
+      const rad = 7;
+
+      ctx.beginPath();
+      ctx.moveTo(bx + rad, by);
+      ctx.lineTo(bx + boxW - rad, by);
+      ctx.quadraticCurveTo(bx + boxW, by, bx + boxW, by + rad);
+      ctx.lineTo(bx + boxW, by + boxH - rad);
+      ctx.quadraticCurveTo(bx + boxW, by + boxH, bx + boxW - rad, by + boxH);
+      ctx.lineTo(bx + rad, by + boxH);
+      ctx.quadraticCurveTo(bx, by + boxH, bx, by + boxH - rad);
+      ctx.lineTo(bx, by + rad);
+      ctx.quadraticCurveTo(bx, by, bx + rad, by);
+      ctx.closePath();
+
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.90)';
+      ctx.fill();
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = '#F59E0B';
+      ctx.stroke();
+
+      ctx.fillStyle = '#FDE68A';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(shown, bx + padX, by + boxH / 2 + 0.5);
       ctx.restore();
     }
   }

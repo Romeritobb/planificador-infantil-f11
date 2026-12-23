@@ -114,6 +114,24 @@
         </div>
       </article>
 
+      <div id="adapter-bar" class="card adapter-bar" hidden>
+        <div class="adapter-bar-main">
+          <div class="adapter-bar-title">
+            <span class="badge badge-load">Modo Adaptado</span>
+            <strong id="adapter-summary">—</strong>
+          </div>
+          <p class="muted-text" id="adapter-sub">—</p>
+        </div>
+        <div class="adapter-bar-actions">
+          <button type="button" class="btn btn-primary btn-sm" id="btn-adapter-apply">
+            ✨ Aplicar reparto sugerido
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-adapter-toggle">
+            Ver original
+          </button>
+        </div>
+      </div>
+
       <div id="blocks-container" class="blocks-list"></div>
     </section>
 
@@ -349,6 +367,7 @@
 
   <script src="./js/timer.js"></script>
   <script src="./js/board.js"></script>
+  <script src="./js/adaptador.js"></script>
   <script src="./js/asistencia.js"></script>
   <script src="./js/app.js"></script>
   <script type="module" src="./js/firebase-sync.js"></script>

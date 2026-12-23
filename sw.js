@@ -1,10 +1,11 @@
-const CACHE_VERSION = 'aranda-riber-v12';
+const CACHE_VERSION = 'aranda-riber-v13';
 const APP_SHELL = [
   './',
   './index.html',
   './jugadores.html',
   './css/styles.css',
   './js/app.js',
+  './js/adaptador.js',
   './js/asistencia.js',
   './js/firebase-sync.js',
   './js/jugadores.js',

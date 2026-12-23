@@ -2198,3 +2198,92 @@ body.modal-open {
 .auth-account-box[hidden] {
   display: none !important;
 }
+
+/* ---------------- Adaptador Inteligente Offline ---------------- */
+
+.adapter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+  border-color: #f59e0b;
+  border-left-width: 6px;
+  background: rgba(245, 158, 11, 0.14);
+}
+
+.adapter-bar[hidden] {
+  display: none !important;
+}
+
+.adapter-bar-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 220px;
+}
+
+.adapter-bar-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.94rem;
+}
+
+.adapter-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.block-adapter-box {
+  background: rgba(245, 158, 11, 0.10);
+  border: 1.5px solid #f59e0b;
+  border-radius: 11px;
+  padding: 0.6rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.block-adapter-box[hidden] {
+  display: none !important;
+}
+
+.adapter-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+
+.adapter-tag {
+  font-size: 0.7rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.adapter-tag.is-format {
+  background: rgba(37, 99, 235, 0.24);
+  border: 1px solid #3b82f6;
+  color: var(--text);
+}
+
+.adapter-tag.is-gk {
+  background: rgba(245, 158, 11, 0.28);
+  border: 1px solid #f59e0b;
+  color: var(--text);
+}
+
+.adapter-tag.is-space {
+  background: rgba(239, 68, 68, 0.22);
+  border: 1px solid #ef4444;
+  color: var(--text);
+}

@@ -135,6 +135,7 @@
     constructor(options = {}) {
       this.onNotify = options.onNotify || (() => {});
       this.onTeamsChanged = options.onTeamsChanged || (() => {});
+      this.onAttendanceChanged = options.onAttendanceChanged || (() => {});
       this.players = [];
       this.byId = new Map();
       this.absentIds = new Set();
@@ -372,6 +373,11 @@
         });
       }
       this.onTeamsChanged(livePayload, this.byId, this.getPresentPlayers());
+    }
+
+    _emitAttendanceChanged() {
+      if (this.players.length === 0) return;
+      this.onAttendanceChanged(this.getPresentPlayers(), new Set(this.absentIds), this.byId);
     }
 
     _applyAbsencesFromMap(absMap) {
@@ -1098,6 +1104,83 @@
       }
     }
 
+    applySuggestedSplit(teamCount, comodinesCount = 0) {
+      const k = teamCount === 3 ? 3 : 2;
+      const present = this.getPresentPlayers();
+      if (present.length < k) {
+        this.onNotify(`Necesitas al menos ${k} jugadores presentes para aplicar el reparto sugerido.`, true);
+        return;
+      }
+
+      const maxCom = Math.max(0, present.length - k);
+      const wantCom = Math.min(maxCom, Math.max(0, Number(comodinesCount) || 0));
+
+      // Elegir comodines de campo con afinidad táctica (MED para 1 interior; LAT/POL para 2 exteriores)
+      const candidates = present.filter((p) => getLine(p) !== 'POR');
+      const scoreCom = (p) => {
+        if (wantCom === 1) return p.pos === 'MED' ? 4 : (p.pos === 'LAT' ? 3 : (p.pos === 'POL' ? 2 : 1));
+        if (wantCom >= 2) return (p.pos === 'LAT' || p.pos === 'POL') ? 4 : (p.pos === 'MED' ? 3 : 1);
+        return 1;
+      };
+      const sortedCand = shuffleArray(candidates).sort((a, b) => scoreCom(b) - scoreCom(a));
+      const chosenComIds = new Set(sortedCand.slice(0, wantCom).map((p) => p.id));
+
+      this.teamCount = k;
+      this.selectedPlayerId = null;
+      this.dragPlayerId = null;
+      this.comodinesIds = this._sortTeamPlayers(Array.from(chosenComIds));
+
+      const teamPlayers = present.filter((p) => !chosenComIds.has(p.id));
+      const presets = TEAM_PRESETS[k];
+      const buckets = presets.map((pr) => ({
+        id: pr.id,
+        nombre: pr.nombre,
+        color: pr.color,
+        playerIds: [],
+        lineCounts: { POR: 0, DEF: 0, MED: 0, ATA: 0, POL: 0 }
+      }));
+
+      const byLine = { POR: [], DEF: [], MED: [], ATA: [], POL: [] };
+      for (const p of teamPlayers) byLine[getLine(p)].push(p);
+
+      for (const lk of LINE_KEYS) {
+        const ordered = shuffleArray(byLine[lk]);
+        for (const player of ordered) {
+          let bestIdx = 0;
+          let minLine = Infinity;
+          let minTotal = Infinity;
+          const indices = shuffleArray(buckets.map((_, i) => i));
+          for (const idx of indices) {
+            const b = buckets[idx];
+            if (b.lineCounts[lk] < minLine || (b.lineCounts[lk] === minLine && b.playerIds.length < minTotal)) {
+              minLine = b.lineCounts[lk];
+              minTotal = b.playerIds.length;
+              bestIdx = idx;
+            }
+          }
+          buckets[bestIdx].playerIds.push(player.id);
+          buckets[bestIdx].lineCounts[lk] += 1;
+        }
+      }
+
+      this.teams = buckets.map((b) => ({
+        id: b.id,
+        nombre: b.nombre,
+        color: b.color,
+        playerIds: this._sortTeamPlayers(b.playerIds)
+      }));
+
+      this.hasLiveOverride = true;
+      this._saveState();
+      this.render();
+      this._emitTeamsChanged();
+      if (this.cloudSync && this.cloudSync.isAuthenticated()) {
+        this.cloudSync.saveSessionTeams(this.currentDate, this.getSessionTeamsPayload());
+      }
+      const comTxt = this.comodinesIds.length > 0 ? ` + ${this.comodinesIds.length} comodín${this.comodinesIds.length === 1 ? '' : 'es'}` : '';
+      this.onNotify(`Reparto sugerido aplicado: ${k} equipos${comTxt} (pizarra 2D actualizada).`);
+    }
+
     movePlayerToZone(playerId, targetZoneId) {
       const player = this.byId.get(playerId);
       if (!player) return;
@@ -1236,6 +1319,7 @@
       this.renderAbsenceReasons();
       this.renderTeams();
       this.renderHistory();
+      this._emitAttendanceChanged();
     }
 
     renderDateStatus() {
