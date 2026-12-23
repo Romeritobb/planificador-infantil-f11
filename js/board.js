@@ -14,6 +14,7 @@
   const DEFAULT_COLORS = {
     A: '#2563EB',
     B: '#DC2626',
+    G: '#10B981',
     P: '#16A34A',
     C: '#FACC15'
   };

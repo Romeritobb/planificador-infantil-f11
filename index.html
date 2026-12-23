@@ -151,25 +151,26 @@
       <article class="card teams-card">
         <div class="week-summary-top">
           <div>
-            <h2 class="week-title">Reparto equilibrado de equipos</h2>
-            <p class="muted-text" id="swap-hint">Pulsa en dos jugadores de equipos distintos para intercambiarlos.</p>
+            <h2 class="week-title">Reparto flexible de equipos</h2>
+            <p class="muted-text" id="swap-hint">Arrastra un jugador a cualquier zona o tócalo para moverlo (sin límite por equipo).</p>
           </div>
         </div>
         <div class="teams-actions">
           <button type="button" class="btn btn-primary btn-sm" id="btn-make-teams-2">
-            ⚖️ 2 equipos (Azul / Rojo)
+            ⚖️ Equilibrar 2 equipos (Azul / Rojo)
           </button>
           <button type="button" class="btn btn-secondary btn-sm" id="btn-make-teams-3">
-            ⚖️ 3 equipos (Azul / Rojo / Amarillo)
+            ⚖️ Equilibrar 3 equipos (Azul / Rojo / Verde)
           </button>
           <button type="button" class="btn btn-share btn-sm" id="btn-copy-teams">
-            📋 Copiar petos WhatsApp
+            📋 Copiar petos para WhatsApp
           </button>
           <button type="button" class="btn btn-secondary btn-sm" id="btn-reset-teams" hidden>
             ↺ Reparto original
           </button>
         </div>
-        <div id="teams-board" class="teams-columns cols-2"></div>
+        <div id="quick-move-bar" class="quick-move-bar" hidden></div>
+        <div id="teams-board" class="teams-board-wrap"></div>
       </article>
 
       <article class="card faults-card">

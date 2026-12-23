@@ -298,12 +298,11 @@
     return 1;
   }
 
-  function assignSlotsFromPool(slots, poolPlayers) {
-    const remaining = poolPlayers.slice();
+  function assignTaggedSlots(slots, items, forceColor) {
+    const remaining = items.slice();
     const assigned = new Map();
     const unassignedSlots = [];
 
-    // Coincidencia greedy por afinidad de posición
     for (const slot of slots) {
       if (remaining.length === 0) {
         unassignedSlots.push(slot);
@@ -312,25 +311,27 @@
       let bestIdx = 0;
       let bestScore = -1;
       for (let i = 0; i < remaining.length; i++) {
-        const sc = posAffinityScore(slot.etiqueta, remaining[i]);
+        const sc = posAffinityScore(slot.etiqueta, remaining[i].player);
         if (sc > bestScore) {
           bestScore = sc;
           bestIdx = i;
         }
       }
       const chosen = remaining.splice(bestIdx, 1)[0];
-      const realLabel = chosen.pos === 'POL'
+      const p = chosen.player;
+      const realLabel = p.pos === 'POL'
         ? (slot.etiqueta && slot.etiqueta !== 'POL' ? slot.etiqueta : 'LAT')
-        : chosen.pos;
+        : p.pos;
       assigned.set(slot.id, {
         ...slot,
+        equipo: forceColor || chosen.liveColor || slot.equipo,
         etiqueta: realLabel,
-        nombre: chosen.nombre,
+        nombre: p.nombre,
         oculto: false
       });
     }
 
-    return { assigned, unassignedSlots, leftoverPlayers: remaining };
+    return { assigned, unassignedSlots, leftoverItems: remaining };
   }
 
   function buildLiveTaskMapping(block) {
@@ -346,11 +347,13 @@
       .map((id) => state.playersById.get(id))
       .filter(Boolean);
 
-    const equipos = state.liveTeams.map((t) => ({
-      nombre: t.nombre,
-      color: t.color,
-      jugadores: resolvePlayers(t).map((p) => p.nombre)
-    }));
+    const equipos = state.liveTeams
+      .map((t) => ({
+        nombre: t.nombre,
+        color: t.color,
+        jugadores: resolvePlayers(t).map((p) => p.nombre)
+      }))
+      .filter((eq) => eq.jugadores.length > 0);
 
     const origJug = block.pizarra?.jugadores || [];
     if (origJug.length === 0) {
@@ -366,7 +369,7 @@
     const porPresentes = [];
     for (const list of byColor.values()) {
       for (const p of list) {
-        if (p.linea === 'POR') porPresentes.push(p);
+        if (p.linea === 'POR') porPresentes.push({ player: p, liveColor: 'P' });
       }
     }
 
@@ -378,7 +381,7 @@
     // Porteros presentes primero solo si la tarea tiene fichas de portero
     const usedGkNames = new Set();
     if (gkSlots.length > 0) {
-      const gkRes = assignSlotsFromPool(gkSlots, porPresentes);
+      const gkRes = assignTaggedSlots(gkSlots, porPresentes, 'P');
       for (const [k, v] of gkRes.assigned.entries()) {
         assignedById.set(k, v);
         usedGkNames.add(v.nombre);
@@ -389,53 +392,48 @@
     }
 
     // En tareas sin porteros (gkSlots === 0), excluir POR para no desplazar jugadores de campo
-    const fieldOnly = (list) => list.filter((p) => (
-      gkSlots.length === 0
-        ? p.linea !== 'POR'
-        : !(p.linea === 'POR' && usedGkNames.has(p.nombre))
-    ));
+    const makePool = (color) => (byColor.get(color) || [])
+      .filter((p) => (
+        gkSlots.length === 0
+          ? p.linea !== 'POR'
+          : !(p.linea === 'POR' && usedGkNames.has(p.nombre))
+      ))
+      .map((player) => ({ player, liveColor: color }));
 
-    const poolA = fieldOnly(byColor.get('A') || []);
-    const poolB = fieldOnly(byColor.get('B') || []);
-    const poolC = fieldOnly(byColor.get('C') || []);
+    const poolA = makePool('A');
+    const poolB = makePool('B');
+    const poolG = makePool('G');
+    const poolC = makePool('C');
 
     const unassignedSlots = [];
-    const leftoverPlayers = [];
+    const leftoverItems = [];
     const record = (res) => {
       for (const [k, v] of res.assigned.entries()) assignedById.set(k, v);
       unassignedSlots.push(...res.unassignedSlots);
-      leftoverPlayers.push(...res.leftoverPlayers);
+      leftoverItems.push(...res.leftoverItems);
     };
 
-    if (poolC.length > 0 && fieldC.length === 0) {
-      // Caso A: 3 equipos en vivo en una tarea de 2 colores
-      const extraA = [];
-      const extraB = [];
-      poolC.forEach((p, idx) => (idx % 2 === 0 ? extraA : extraB).push(p));
-      record(assignSlotsFromPool(fieldA, poolA.concat(extraA)));
-      record(assignSlotsFromPool(fieldB, poolB.concat(extraB)));
-    } else if (poolC.length === 0 && fieldC.length > 0 && fieldB.length === 0) {
-      // Caso B: 2 equipos en vivo en una tarea A + C (ej. 4 carriles sin rojo)
-      record(assignSlotsFromPool(fieldA, poolA));
-      record(assignSlotsFromPool(fieldC, poolB));
-    } else if (poolC.length === 0 && fieldC.length > 0 && fieldB.length > 0) {
-      // Caso C: 2 equipos en vivo en una tarea A + B + C (ej. doble sector 5v2)
-      const resA = assignSlotsFromPool(fieldA, poolA);
-      const resB = assignSlotsFromPool(fieldB, poolB);
-      for (const [k, v] of resA.assigned.entries()) assignedById.set(k, v);
+    // Pasada 1: coherencia espacial conservando el color real en vivo de cada jugador
+    record(assignTaggedSlots(fieldA, poolA));
+    record(assignTaggedSlots(fieldB, poolB));
+
+    if (poolC.length > 0) {
+      record(assignTaggedSlots(fieldC, poolC));
+      leftoverItems.push(...poolG);
+    } else if (poolG.length > 0) {
+      record(assignTaggedSlots(fieldC, poolG));
+    } else if (fieldB.length === 0 && fieldC.length > 0) {
+      const resB = assignTaggedSlots(fieldC, leftoverItems.splice(0, leftoverItems.length));
       for (const [k, v] of resB.assigned.entries()) assignedById.set(k, v);
-      unassignedSlots.push(...resA.unassignedSlots, ...resB.unassignedSlots);
-      record(assignSlotsFromPool(fieldC, resA.leftoverPlayers.concat(resB.leftoverPlayers)));
+      unassignedSlots.push(...resB.unassignedSlots);
+      leftoverItems.push(...resB.leftoverItems);
     } else {
-      // Caso D: coincidencia directa de colores (ej. 3 equipos con C o 2 equipos sin C)
-      record(assignSlotsFromPool(fieldA, poolA));
-      record(assignSlotsFromPool(fieldB, poolB));
-      record(assignSlotsFromPool(fieldC, poolC));
+      unassignedSlots.push(...fieldC);
     }
 
-    // Pasada final de reparto: cubrir cualquier ficha libre con los jugadores sobrantes
+    // Pasada 2: repartir equipos desiguales, Verde (G) o Comodines extra (C) con su color real
     if (unassignedSlots.length > 0) {
-      const spillRes = assignSlotsFromPool(unassignedSlots, leftoverPlayers);
+      const spillRes = assignTaggedSlots(unassignedSlots, leftoverItems);
       for (const [k, v] of spillRes.assigned.entries()) assignedById.set(k, v);
       for (const slot of spillRes.unassignedSlots) {
         assignedById.set(slot.id, { ...slot, oculto: true });
@@ -458,7 +456,7 @@
 
     container.hidden = false;
     const eqHtml = list.map((eq) => {
-      const colKey = ['A', 'B', 'C', 'P'].includes(eq.color) ? eq.color : 'A';
+      const colKey = ['A', 'B', 'G', 'C', 'P'].includes(eq.color) ? eq.color : 'A';
       const chips = (eq.jugadores || []).map((nm) => `<span class="team-player-chip">${escapeHtml(nm)}</span>`).join('');
       return `
         <div class="task-team-box team-color-${colKey}">

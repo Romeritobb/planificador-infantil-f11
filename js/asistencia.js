@@ -22,8 +22,16 @@
     3: [
       { id: 'A', nombre: 'Azul', color: 'A' },
       { id: 'B', nombre: 'Rojo', color: 'B' },
-      { id: 'C', nombre: 'Amarillo', color: 'C' }
+      { id: 'G', nombre: 'Verde', color: 'G' }
     ]
+  };
+
+  const ZONE_LABELS = {
+    A: 'Azul',
+    B: 'Rojo',
+    G: 'Verde',
+    C: 'Comodines',
+    ABSENT: 'Ausentes / Bajas'
   };
 
   function getLine(player) {
@@ -133,8 +141,10 @@
       this.absenceReasons = new Map(); // playerId -> reason
       this.teamCount = 2;
       this.teams = [];
+      this.comodinesIds = [];
       this.hasLiveOverride = false;
-      this.selectedSwap = null;
+      this.selectedPlayerId = null;
+      this.dragPlayerId = null;
 
       // Contexto de fecha y sesión actual
       this.currentDate = todayIso();
@@ -162,6 +172,7 @@
       this.$btnCopyTeams = document.getElementById('btn-copy-teams');
       this.$btnResetTeams = document.getElementById('btn-reset-teams');
       this.$swapHint = document.getElementById('swap-hint');
+      this.$quickMoveBar = document.getElementById('quick-move-bar');
       this.$teamsBoard = document.getElementById('teams-board');
 
       this.$historyTotal = document.getElementById('history-sessions-total');
@@ -183,7 +194,8 @@
         this.$btnAllPresent.addEventListener('click', () => {
           this.absentIds.clear();
           this.absenceReasons.clear();
-          this.selectedSwap = null;
+          this.selectedPlayerId = null;
+          this._reconcileZones();
           this._saveState();
           this.render();
           if (this.hasLiveOverride) this._emitTeamsChanged();
@@ -274,7 +286,21 @@
           this.teamCount = raw.teamCount;
         }
         if (Array.isArray(raw.teams)) {
-          this.teams = raw.teams;
+          // Compatibilidad hacia atrás: si el antiguo 3er equipo tenía id/color 'C', migrar a 'G' (Verde)
+          this.teams = raw.teams.map((t) => {
+            if (this.teamCount === 3 && t && (t.id === 'C' || t.color === 'C')) {
+              return {
+                id: 'G',
+                nombre: 'Verde',
+                color: 'G',
+                playerIds: Array.isArray(t.playerIds) ? t.playerIds : []
+              };
+            }
+            return t;
+          });
+        }
+        if (Array.isArray(raw.comodinesIds)) {
+          this.comodinesIds = raw.comodinesIds;
         }
         if (typeof raw.hasLiveOverride === 'boolean') {
           this.hasLiveOverride = raw.hasLiveOverride;
@@ -293,6 +319,7 @@
           absenceReasons: reasonsObj,
           teamCount: this.teamCount,
           teams: this.teams,
+          comodinesIds: this.comodinesIds,
           hasLiveOverride: this.hasLiveOverride
         }));
       } catch {}
@@ -316,7 +343,25 @@
     }
 
     _emitTeamsChanged() {
-      this.onTeamsChanged(this.hasLiveOverride ? this.teams : null, this.byId, this.getPresentPlayers());
+      if (!this.hasLiveOverride) {
+        this.onTeamsChanged(null, this.byId, this.getPresentPlayers());
+        return;
+      }
+      const livePayload = this.teams.map((t) => ({
+        id: t.id,
+        nombre: t.nombre,
+        color: t.color,
+        playerIds: t.playerIds.slice()
+      }));
+      if (this.comodinesIds.length > 0) {
+        livePayload.push({
+          id: 'C',
+          nombre: 'Comodines',
+          color: 'C',
+          playerIds: this.comodinesIds.slice()
+        });
+      }
+      this.onTeamsChanged(livePayload, this.byId, this.getPresentPlayers());
     }
 
     _applyAbsencesFromMap(absMap) {
@@ -378,7 +423,12 @@
         }
       }
 
-      this.selectedSwap = null;
+      this.selectedPlayerId = null;
+      if (!this.hasLiveOverride && this.players.length > 0) {
+        this.generateTeams(this.teamCount || 2, true, false);
+        return;
+      }
+      this._reconcileZones();
       this._saveState();
       this.render();
       if (this.hasLiveOverride) this._emitTeamsChanged();
@@ -402,9 +452,7 @@
             this.absenceReasons.delete(id);
           }
         }
-        for (const team of this.teams) {
-          team.playerIds = (team.playerIds || []).filter((id) => this.byId.has(id) && !this.absentIds.has(id));
-        }
+        this._reconcileZones();
 
         if (this.$dateInput && !this.$dateInput.value) {
           this.$dateInput.value = this.currentDate;
@@ -414,6 +462,7 @@
           const s = this.pendingSession;
           this.pendingSession = null;
           this.setSessionContext(s);
+          return;
         }
 
         if (this.teams.length === 0 && this.players.length > 0) {
@@ -458,16 +507,22 @@
             removedFromTeam = true;
           }
         }
-        if (this.selectedSwap && this.selectedSwap.playerId === playerId) {
-          this.selectedSwap = null;
+        const cIdx = this.comodinesIds.indexOf(playerId);
+        if (cIdx !== -1) {
+          this.comodinesIds.splice(cIdx, 1);
+          removedFromTeam = true;
+        }
+        if (this.selectedPlayerId === playerId) {
+          this.selectedPlayerId = null;
         }
       }
+      this._reconcileZones();
       this._saveState();
       this.render();
       if (this.hasLiveOverride) this._emitTeamsChanged();
       if (removedFromTeam) {
         const p = this.byId.get(playerId);
-        this.onNotify(`${p ? p.nombre : 'Jugador'} marcado baja y retirado de los equipos y la pizarra.`);
+        this.onNotify(`${p ? p.nombre : 'Jugador'} marcado baja y movido a Ausentes.`);
       }
     }
 
@@ -542,9 +597,12 @@
       if (this.currentDate === fecha) {
         this.absentIds.delete(playerId);
         this.absenceReasons.delete(playerId);
+        this._reconcileZones();
         this._saveState();
         this.renderAttendance();
         this.renderAbsenceReasons();
+        this.renderTeams();
+        if (this.hasLiveOverride) this._emitTeamsChanged();
       }
       this.renderHistory();
       const p = this.byId.get(playerId);
@@ -646,6 +704,7 @@
         this._saveHistory();
         if (this.history.sessions[this.currentDate]) {
           this._applyAbsencesFromMap(this.history.sessions[this.currentDate].absences);
+          this._reconcileZones();
           this._saveState();
         }
         this.render();
@@ -681,13 +740,69 @@
       this.onNotify(`Resumen CSV descargado: ${fname}.`);
     }
 
-    // ------------------- Reparto equilibrado y tap-to-swap -------------------
+    // ------------------- Zonas flexibles (Drag & Drop + 2 toques) -------------------
+
+    _reconcileZones() {
+      const seen = new Set();
+      for (const team of this.teams) {
+        const clean = [];
+        for (const id of (team.playerIds || [])) {
+          if (this.byId.has(id) && !this.absentIds.has(id) && !seen.has(id)) {
+            seen.add(id);
+            clean.push(id);
+          }
+        }
+        team.playerIds = this._sortTeamPlayers(clean);
+      }
+
+      const cleanCom = [];
+      for (const id of (this.comodinesIds || [])) {
+        if (this.byId.has(id) && !this.absentIds.has(id) && !seen.has(id)) {
+          seen.add(id);
+          cleanCom.push(id);
+        }
+      }
+      this.comodinesIds = this._sortTeamPlayers(cleanCom);
+
+      if (this.teams.length > 0) {
+        for (const p of this.players) {
+          if (!this.absentIds.has(p.id) && !seen.has(p.id)) {
+            let smallest = this.teams[0];
+            for (let i = 1; i < this.teams.length; i++) {
+              if (this.teams[i].playerIds.length < smallest.playerIds.length) smallest = this.teams[i];
+            }
+            smallest.playerIds.push(p.id);
+            seen.add(p.id);
+          }
+        }
+        for (const team of this.teams) {
+          team.playerIds = this._sortTeamPlayers(team.playerIds);
+        }
+      }
+
+      if (this.selectedPlayerId && !this.byId.has(this.selectedPlayerId)) {
+        this.selectedPlayerId = null;
+      }
+    }
+
+    _getPlayerZone(playerId) {
+      if (this.absentIds.has(playerId)) return 'ABSENT';
+      if (this.comodinesIds.includes(playerId)) return 'C';
+      for (const team of this.teams) {
+        if (team.playerIds.includes(playerId)) return team.id;
+      }
+      return null;
+    }
+
+    _countGoalkeepers(playerList) {
+      return playerList.filter((p) => getLine(p) === 'POR').length;
+    }
 
     clearLiveOverride() {
       this.hasLiveOverride = false;
-      this.selectedSwap = null;
-      this._saveState();
-      this.render();
+      this.selectedPlayerId = null;
+      this.dragPlayerId = null;
+      this.generateTeams(this.teamCount || 2, true, false);
       this._emitTeamsChanged();
       this.onNotify('Pizarra restaurada al reparto original de semana_actual.json.');
     }
@@ -713,7 +828,9 @@
       }
 
       this.teamCount = k;
-      this.selectedSwap = null;
+      this.selectedPlayerId = null;
+      this.dragPlayerId = null;
+      this.comodinesIds = [];
 
       const presets = TEAM_PRESETS[k];
       const buckets = presets.map((pr) => ({
@@ -791,47 +908,84 @@
       }
     }
 
-    handlePlayerSwapTap(teamIdx, playerId) {
-      if (!this.selectedSwap) {
-        this.selectedSwap = { teamIdx, playerId };
+    movePlayerToZone(playerId, targetZoneId) {
+      const player = this.byId.get(playerId);
+      if (!player) return;
+      const validZones = ['A', 'B', 'G', 'C', 'ABSENT'];
+      if (!validZones.includes(targetZoneId)) return;
+
+      const currentZone = this._getPlayerZone(playerId);
+      if (currentZone === targetZoneId) {
+        this.selectedPlayerId = null;
         this.renderTeams();
         return;
       }
 
-      if (this.selectedSwap.teamIdx === teamIdx && this.selectedSwap.playerId === playerId) {
-        this.selectedSwap = null;
+      // Quitar de todas las zonas actuales
+      for (const team of this.teams) {
+        team.playerIds = team.playerIds.filter((id) => id !== playerId);
+      }
+      this.comodinesIds = this.comodinesIds.filter((id) => id !== playerId);
+
+      if (targetZoneId === 'ABSENT') {
+        this.absentIds.add(playerId);
+        if (!this.absenceReasons.has(playerId)) {
+          this.absenceReasons.set(playerId, DEFAULT_REASON);
+        }
+      } else {
+        this.absentIds.delete(playerId);
+        this.absenceReasons.delete(playerId);
+        if (targetZoneId === 'C') {
+          this.comodinesIds.push(playerId);
+          this.comodinesIds = this._sortTeamPlayers(this.comodinesIds);
+        } else {
+          let dest = this.teams.find((t) => t.id === targetZoneId);
+          if (!dest && targetZoneId === 'G') {
+            this.teamCount = 3;
+            dest = { id: 'G', nombre: 'Verde', color: 'G', playerIds: [] };
+            this.teams.push(dest);
+          } else if (!dest) {
+            const preset = (TEAM_PRESETS[2].find((pr) => pr.id === targetZoneId)) || { id: targetZoneId, nombre: ZONE_LABELS[targetZoneId] || targetZoneId, color: targetZoneId };
+            dest = { id: preset.id, nombre: preset.nombre, color: preset.color, playerIds: [] };
+            this.teams.push(dest);
+          }
+          dest.playerIds.push(playerId);
+          dest.playerIds = this._sortTeamPlayers(dest.playerIds);
+        }
+      }
+
+      this.selectedPlayerId = null;
+      this.dragPlayerId = null;
+      this.hasLiveOverride = true;
+      this._saveState();
+      this.render();
+      this._emitTeamsChanged();
+
+      if (targetZoneId === 'ABSENT') {
+        this.onNotify(`${player.nombre} movido a Ausentes / Bajas (pizarra 2D actualizada).`);
+      } else {
+        this.onNotify(`${player.nombre} movido a ${ZONE_LABELS[targetZoneId] || targetZoneId} (pizarra 2D actualizada).`);
+      }
+    }
+
+    handlePlayerChipTap(zoneId, playerId) {
+      if (!this.selectedPlayerId) {
+        this.selectedPlayerId = playerId;
         this.renderTeams();
         return;
       }
-
-      const tA = this.teams[this.selectedSwap.teamIdx];
-      const tB = this.teams[teamIdx];
-      if (!tA || !tB) {
-        this.selectedSwap = null;
+      if (this.selectedPlayerId === playerId) {
+        this.selectedPlayerId = null;
         this.renderTeams();
         return;
       }
-
-      const iA = tA.playerIds.indexOf(this.selectedSwap.playerId);
-      const iB = tB.playerIds.indexOf(playerId);
-      if (iA !== -1 && iB !== -1 && this.selectedSwap.teamIdx !== teamIdx) {
-        const tmp = tA.playerIds[iA];
-        tA.playerIds[iA] = tB.playerIds[iB];
-        tB.playerIds[iB] = tmp;
-        tA.playerIds = this._sortTeamPlayers(tA.playerIds);
-        tB.playerIds = this._sortTeamPlayers(tB.playerIds);
-        const pA = this.byId.get(tmp);
-        const pB = this.byId.get(playerId);
-        this.hasLiveOverride = true;
-        this._saveState();
-        this.selectedSwap = null;
-        this.renderTeams();
-        this._emitTeamsChanged();
-        this.onNotify(`Intercambiados: ${pA ? pA.nombre : ''} ↔ ${pB ? pB.nombre : ''} (pizarra 2D actualizada).`);
+      const selZone = this._getPlayerZone(this.selectedPlayerId);
+      if (selZone && selZone !== zoneId) {
+        this.movePlayerToZone(this.selectedPlayerId, zoneId);
         return;
       }
-
-      this.selectedSwap = null;
+      // Si pulsa otro jugador de la misma zona, cambiamos la selección a ese jugador
+      this.selectedPlayerId = playerId;
       this.renderTeams();
     }
 
@@ -841,21 +995,31 @@
         return;
       }
 
-      const total = this.teams.reduce((acc, t) => acc + t.playerIds.length, 0);
+      const activeTotal = this.teams.reduce((acc, t) => acc + t.playerIds.length, 0) + this.comodinesIds.length;
       const lines = [
         '👕 *Aranda Riber Infantil C · Reparto de petos*',
-        `Presentes: ${total} jugadores`,
+        `Presentes: ${activeTotal} jugadores`,
         ''
       ];
 
       for (const team of this.teams) {
-        const icon = team.color === 'A' ? '🔵' : team.color === 'B' ? '🔴' : team.color === 'C' ? '🟡' : '🟢';
+        const icon = team.color === 'A' ? '🔵' : team.color === 'B' ? '🔴' : team.color === 'G' ? '🟢' : '🟡';
         const names = team.playerIds
           .map((id) => this.byId.get(id))
           .filter(Boolean)
           .map((p) => (p.linea === 'POR' ? `${p.nombre} (POR)` : p.nombre));
         lines.push(`${icon} *${team.nombre}* (${names.length}):`);
         lines.push(names.length > 0 ? names.join(', ') : '—');
+        lines.push('');
+      }
+
+      if (this.comodinesIds.length > 0) {
+        const comNames = this.comodinesIds
+          .map((id) => this.byId.get(id))
+          .filter(Boolean)
+          .map((p) => (p.linea === 'POR' ? `${p.nombre} (POR)` : p.nombre));
+        lines.push(`🟡 *Comodines* (${comNames.length}):`);
+        lines.push(comNames.join(', '));
         lines.push('');
       }
 
@@ -965,65 +1129,238 @@
       }
     }
 
+    renderQuickMoveBar() {
+      if (!this.$quickMoveBar) return;
+      if (!this.selectedPlayerId) {
+        this.$quickMoveBar.hidden = true;
+        this.$quickMoveBar.innerHTML = '';
+        return;
+      }
+      const p = this.byId.get(this.selectedPlayerId);
+      if (!p) {
+        this.selectedPlayerId = null;
+        this.$quickMoveBar.hidden = true;
+        this.$quickMoveBar.innerHTML = '';
+        return;
+      }
+      const currentZone = this._getPlayerZone(p.id);
+      const targets = [
+        { id: 'A', label: 'Azul', cls: 'is-a' },
+        { id: 'B', label: 'Rojo', cls: 'is-b' },
+        { id: 'G', label: 'Verde', cls: 'is-g' },
+        { id: 'C', label: 'Comodín', cls: 'is-c' },
+        { id: 'ABSENT', label: 'Baja', cls: 'is-x' }
+      ];
+
+      this.$quickMoveBar.hidden = false;
+      this.$quickMoveBar.innerHTML = '';
+
+      const lbl = document.createElement('span');
+      lbl.className = 'quick-move-label';
+      lbl.textContent = `Mover a ${p.nombre} (${p.pos}):`;
+      this.$quickMoveBar.appendChild(lbl);
+
+      const group = document.createElement('div');
+      group.className = 'quick-move-btns';
+      for (const t of targets) {
+        const isCurrent = currentZone === t.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `quick-move-btn ${t.cls}${isCurrent ? ' is-current' : ''}`;
+        btn.textContent = t.label;
+        btn.disabled = isCurrent;
+        btn.addEventListener('click', () => this.movePlayerToZone(p.id, t.id));
+        group.appendChild(btn);
+      }
+
+      const cancel = document.createElement('button');
+      cancel.type = 'button';
+      cancel.className = 'quick-move-cancel';
+      cancel.title = 'Cancelar selección';
+      cancel.textContent = '✕';
+      cancel.addEventListener('click', () => {
+        this.selectedPlayerId = null;
+        this.renderTeams();
+      });
+      group.appendChild(cancel);
+      this.$quickMoveBar.appendChild(group);
+    }
+
+    _buildDropZone(zone) {
+      const { id, nombre, color, players, isAbsentZone } = zone;
+      const col = document.createElement('div');
+      const selectedZone = this.selectedPlayerId ? this._getPlayerZone(this.selectedPlayerId) : null;
+      const isTarget = Boolean(this.selectedPlayerId && selectedZone !== id);
+      col.className = `task-team-box team-color-${color} drop-zone${isTarget ? ' is-drop-target' : ''}`;
+      col.dataset.zoneId = id;
+
+      const porCount = this._countGoalkeepers(players);
+      const headerLabel = `${nombre} (${players.length} · ${porCount} POR)`;
+
+      const lc = { POR: 0, DEF: 0, MED: 0, ATA: 0, POL: 0 };
+      for (const p of players) lc[getLine(p)] += 1;
+
+      const head = document.createElement('div');
+      head.className = 'team-box-head';
+      head.innerHTML = `
+        <strong><i class="dot dot-${color.toLowerCase()}"></i>${escapeHtml(headerLabel)}</strong>
+        <span class="zone-head-right">
+          ${isTarget ? '<span class="drop-target-pill">⬇ Mover aquí</span>' : ''}
+        </span>
+      `;
+      col.appendChild(head);
+
+      const stats = document.createElement('div');
+      stats.className = 'team-line-stats';
+      stats.textContent = isAbsentZone
+        ? 'Arrastra o pulsa aquí para marcar baja (motivo arriba)'
+        : `POR ${lc.POR} · DEF ${lc.DEF} · MED ${lc.MED} · ATA ${lc.ATA} · POL ${lc.POL}`;
+      col.appendChild(stats);
+
+      const list = document.createElement('div');
+      list.className = 'team-swap-list';
+
+      if (players.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'zone-empty-drop';
+        empty.textContent = isTarget ? 'Pulsa o suelta aquí para mover' : 'Sin jugadores asignados';
+        list.appendChild(empty);
+      } else {
+        for (const p of players) {
+          const isSel = Boolean(this.selectedPlayerId === p.id);
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.draggable = true;
+          chip.dataset.playerId = p.id;
+          chip.className = `team-swap-btn${isSel ? ' is-selected' : ''}${isAbsentZone ? ' is-absent-chip' : ''}`;
+          const rightTag = isAbsentZone
+            ? `<span class="att-reason-tag is-${reasonSlug(this.absenceReasons.get(p.id) || DEFAULT_REASON)}">${escapeHtml(normalizeReason(this.absenceReasons.get(p.id) || DEFAULT_REASON))}</span>`
+            : `<span class="swap-pos">${escapeHtml(p.linea)}</span>`;
+          chip.innerHTML = `
+            <span class="drag-grip" aria-hidden="true">⋮⋮</span>
+            <span class="swap-pos-badge">${escapeHtml(p.pos)}</span>
+            <span class="swap-name">${escapeHtml(p.nombre)}</span>
+            ${rightTag}
+          `;
+          chip.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            this.handlePlayerChipTap(id, p.id);
+          });
+          chip.addEventListener('dragstart', (ev) => {
+            this.dragPlayerId = p.id;
+            chip.classList.add('is-dragging');
+            if (ev.dataTransfer) {
+              ev.dataTransfer.effectAllowed = 'move';
+              ev.dataTransfer.setData('text/plain', p.id);
+            }
+          });
+          chip.addEventListener('dragend', () => {
+            this.dragPlayerId = null;
+            chip.classList.remove('is-dragging');
+            this.$teamsBoard.querySelectorAll('.drop-zone.is-drop-hover').forEach((el) => el.classList.remove('is-drop-hover'));
+          });
+          list.appendChild(chip);
+        }
+      }
+
+      col.appendChild(list);
+
+      // Click directo en la caja destino (móvil / 2 toques)
+      col.addEventListener('click', () => {
+        if (isTarget && this.selectedPlayerId) {
+          this.movePlayerToZone(this.selectedPlayerId, id);
+        }
+      });
+
+      // Drag & Drop en la columna completa
+      col.addEventListener('dragover', (ev) => {
+        ev.preventDefault();
+        if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'move';
+        col.classList.add('is-drop-hover');
+      });
+      col.addEventListener('dragleave', (ev) => {
+        if (!col.contains(ev.relatedTarget)) {
+          col.classList.remove('is-drop-hover');
+        }
+      });
+      col.addEventListener('drop', (ev) => {
+        ev.preventDefault();
+        col.classList.remove('is-drop-hover');
+        const pid = this.dragPlayerId || (ev.dataTransfer ? ev.dataTransfer.getData('text/plain') : '');
+        if (pid && this.byId.has(pid)) {
+          this.movePlayerToZone(pid, id);
+        }
+        this.dragPlayerId = null;
+      });
+
+      return col;
+    }
+
     renderTeams() {
       if (!this.$teamsBoard) return;
       if (this.$btnResetTeams) this.$btnResetTeams.hidden = !this.hasLiveOverride;
 
       if (this.$swapHint) {
-        if (this.selectedSwap) {
-          const p = this.byId.get(this.selectedSwap.playerId);
-          this.$swapHint.textContent = `Seleccionado: ${p ? p.nombre : ''} — pulsa otro jugador de otro equipo para intercambiar (o vuelve a pulsar para cancelar).`;
+        if (this.selectedPlayerId) {
+          const p = this.byId.get(this.selectedPlayerId);
+          this.$swapHint.textContent = `Seleccionado: ${p ? p.nombre : ''} — toca cualquier zona resaltada o usa la barra rápida (toca de nuevo para cancelar).`;
           this.$swapHint.classList.add('is-active');
         } else if (this.hasLiveOverride) {
-          this.$swapHint.textContent = 'Sincronizado en vivo con la pizarra 2D. Pulsa dos jugadores para intercambiarlos.';
+          this.$swapHint.textContent = 'Sincronizado en vivo con la pizarra 2D. Arrastra o toca un jugador para moverlo libremente.';
           this.$swapHint.classList.remove('is-active');
         } else {
-          this.$swapHint.textContent = 'Pulsa en dos jugadores de equipos distintos para intercambiarlos y actualizar la pizarra 2D.';
+          this.$swapHint.textContent = 'Arrastra un jugador a cualquier zona o tócalo para moverlo (sin límite por equipo).';
           this.$swapHint.classList.remove('is-active');
         }
       }
 
+      this.renderQuickMoveBar();
+
       if (this.teams.length === 0) {
-        this.$teamsBoard.innerHTML = '<div class="empty-state">Pulsa «2 equipos» o «3 equipos» para repartir a los presentes.</div>';
+        this.$teamsBoard.innerHTML = '<div class="empty-state">Pulsa «Equilibrar 2 equipos» o «Equilibrar 3 equipos» para repartir a los presentes.</div>';
         return;
       }
 
       this.$teamsBoard.innerHTML = '';
-      this.$teamsBoard.className = `teams-columns cols-${this.teams.length}`;
 
-      this.teams.forEach((team, teamIdx) => {
-        const col = document.createElement('div');
-        col.className = `task-team-box team-color-${team.color}`;
-        const lc = { POR: 0, DEF: 0, MED: 0, ATA: 0, POL: 0 };
+      // Fila superior: equipos activos (2 o 3)
+      const mainGrid = document.createElement('div');
+      mainGrid.className = `teams-columns cols-${this.teams.length}`;
+      for (const team of this.teams) {
         const players = team.playerIds.map((id) => this.byId.get(id)).filter(Boolean);
-        for (const p of players) lc[getLine(p)] += 1;
+        mainGrid.appendChild(this._buildDropZone({
+          id: team.id,
+          nombre: team.nombre,
+          color: team.color,
+          players,
+          isAbsentZone: false
+        }));
+      }
+      this.$teamsBoard.appendChild(mainGrid);
 
-        col.innerHTML = `
-          <div class="team-box-head">
-            <strong><i class="dot dot-${team.color.toLowerCase()}"></i>${escapeHtml(team.nombre)}</strong>
-            <span class="badge badge-neutral">${players.length}</span>
-          </div>
-          <div class="team-line-stats">POR ${lc.POR} · DEF ${lc.DEF} · MED ${lc.MED} · ATA ${lc.ATA} · POL ${lc.POL}</div>
-        `;
+      // Fila inferior: Comodines + Ausentes / Bajas
+      const extraGrid = document.createElement('div');
+      extraGrid.className = 'teams-extra-zones';
 
-        const list = document.createElement('div');
-        list.className = 'team-swap-list';
-        for (const p of players) {
-          const isSel = Boolean(this.selectedSwap && this.selectedSwap.teamIdx === teamIdx && this.selectedSwap.playerId === p.id);
-          const chip = document.createElement('button');
-          chip.type = 'button';
-          chip.className = `team-swap-btn${isSel ? ' is-selected' : ''}`;
-          chip.innerHTML = `
-            <span class="swap-pos-badge">${escapeHtml(p.pos)}</span>
-            <span class="swap-name">${escapeHtml(p.nombre)}</span>
-            <span class="swap-pos">${escapeHtml(p.linea)}</span>
-          `;
-          chip.addEventListener('click', () => this.handlePlayerSwapTap(teamIdx, p.id));
-          list.appendChild(chip);
-        }
-        col.appendChild(list);
-        this.$teamsBoard.appendChild(col);
-      });
+      const comPlayers = this.comodinesIds.map((id) => this.byId.get(id)).filter(Boolean);
+      extraGrid.appendChild(this._buildDropZone({
+        id: 'C',
+        nombre: 'Comodines',
+        color: 'C',
+        players: comPlayers,
+        isAbsentZone: false
+      }));
+
+      const absentPlayers = this.players.filter((p) => this.absentIds.has(p.id));
+      extraGrid.appendChild(this._buildDropZone({
+        id: 'ABSENT',
+        nombre: 'Ausentes / Bajas',
+        color: 'X',
+        players: absentPlayers,
+        isAbsentZone: true
+      }));
+
+      this.$teamsBoard.appendChild(extraGrid);
     }
 
     renderHistory() {
