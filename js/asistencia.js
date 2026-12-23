@@ -151,6 +151,10 @@
       this.currentDayLabel = '';
       this.pendingSession = null;
 
+      // Sincronización opcional en la nube (Firebase, solo index.html)
+      this.cloudSync = null;
+      this._remoteSessionOverrideDates = new Set();
+
       // Historial privado (localStorage)
       this.history = { version: 1, sessions: {} };
       this.sortBy = 'nombre'; // nombre | pct | faltas
@@ -199,6 +203,9 @@
           this._saveState();
           this.render();
           if (this.hasLiveOverride) this._emitTeamsChanged();
+          if (this.cloudSync && this.cloudSync.isAuthenticated()) {
+            this.cloudSync.saveSessionTeams(this.currentDate, this.getSessionTeamsPayload());
+          }
           this.onNotify('Todos los jugadores marcados como presentes.');
         });
       }
@@ -217,6 +224,9 @@
             this.currentDayLabel = '';
           }
           this.render();
+          if (this.cloudSync && typeof this.cloudSync.watchSessionTeams === 'function') {
+            this.cloudSync.watchSessionTeams(this.currentDate);
+          }
         });
       }
 
@@ -426,12 +436,159 @@
       this.selectedPlayerId = null;
       if (!this.hasLiveOverride && this.players.length > 0) {
         this.generateTeams(this.teamCount || 2, true, false);
+        if (this.cloudSync && typeof this.cloudSync.watchSessionTeams === 'function') {
+          this.cloudSync.watchSessionTeams(this.currentDate);
+        }
         return;
       }
       this._reconcileZones();
       this._saveState();
       this.render();
       if (this.hasLiveOverride) this._emitTeamsChanged();
+      if (this.cloudSync && typeof this.cloudSync.watchSessionTeams === 'function') {
+        this.cloudSync.watchSessionTeams(this.currentDate);
+      }
+    }
+
+    // ------------------- Hooks para Firebase Sync (anti-bucle) -------------------
+
+    setCloudSync(syncBridge) {
+      this.cloudSync = syncBridge || null;
+      if (this.cloudSync && typeof this.cloudSync.watchSessionTeams === 'function' && this.currentDate) {
+        this.cloudSync.watchSessionTeams(this.currentDate);
+      }
+    }
+
+    getLocalHistorySessions() {
+      try {
+        return JSON.parse(JSON.stringify(this.history.sessions || {}));
+      } catch {
+        return {};
+      }
+    }
+
+    getSessionTeamsPayload() {
+      const reasonsObj = {};
+      for (const id of this.absentIds) {
+        reasonsObj[id] = normalizeReason(this.absenceReasons.get(id) || DEFAULT_REASON);
+      }
+      return {
+        fecha: this.currentDate,
+        dia: this.currentDayLabel || '',
+        teamCount: this.teamCount,
+        teams: this.teams.map((t) => ({
+          id: t.id,
+          nombre: t.nombre,
+          color: t.color,
+          playerIds: Array.isArray(t.playerIds) ? t.playerIds.slice() : []
+        })),
+        comodinesIds: this.comodinesIds.slice(),
+        absentIds: Array.from(this.absentIds),
+        absenceReasons: reasonsObj,
+        hasLiveOverride: this.hasLiveOverride,
+        updatedAt: new Date().toISOString()
+      };
+    }
+
+    applyRemoteHistory(remoteSessionsMap) {
+      const normalized = {};
+      for (const [fecha, sess] of Object.entries(remoteSessionsMap || {})) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || !sess || typeof sess !== 'object') continue;
+        const cleanAbs = {};
+        if (sess.absences && typeof sess.absences === 'object') {
+          for (const [id, r] of Object.entries(sess.absences)) {
+            if (this.byId.size === 0 || this.byId.has(id)) {
+              cleanAbs[id] = normalizeReason(r);
+            }
+          }
+        }
+        const presentIds = Array.isArray(sess.presentIds)
+          ? sess.presentIds.filter((id) => this.byId.size === 0 || this.byId.has(id))
+          : this.players.filter((p) => !Object.prototype.hasOwnProperty.call(cleanAbs, p.id)).map((p) => p.id);
+        normalized[fecha] = {
+          fecha,
+          dia: String(sess.dia || ''),
+          updatedAt: String(sess.updatedAt || new Date().toISOString()),
+          presentIds,
+          absences: cleanAbs
+        };
+      }
+
+      this.history.sessions = normalized;
+      this._saveHistory();
+      this.renderDateStatus();
+      this.renderHistory();
+
+      if (
+        normalized[this.currentDate] &&
+        !this._remoteSessionOverrideDates.has(this.currentDate) &&
+        !this.hasLiveOverride
+      ) {
+        this._applyAbsencesFromMap(normalized[this.currentDate].absences || {});
+        this._reconcileZones();
+        this._saveState();
+        this.renderAttendance();
+        this.renderAbsenceReasons();
+        this.renderTeams();
+      }
+    }
+
+    applyRemoteSessionTeams(fecha, remoteDoc) {
+      if (fecha !== this.currentDate) return;
+      if (!remoteDoc) {
+        if (this._remoteSessionOverrideDates.has(fecha)) {
+          this._remoteSessionOverrideDates.delete(fecha);
+          this.hasLiveOverride = false;
+          this.generateTeams(this.teamCount || 2, true, false);
+          this._emitTeamsChanged();
+        }
+        return;
+      }
+
+      this._remoteSessionOverrideDates.add(fecha);
+      const tc = remoteDoc.teamCount === 3 ? 3 : 2;
+      this.teamCount = tc;
+
+      if (Array.isArray(remoteDoc.teams) && remoteDoc.teams.length > 0) {
+        this.teams = remoteDoc.teams.map((t) => {
+          if (tc === 3 && t && (t.id === 'C' || t.color === 'C')) {
+            return {
+              id: 'G',
+              nombre: 'Verde',
+              color: 'G',
+              playerIds: Array.isArray(t.playerIds) ? t.playerIds.slice() : []
+            };
+          }
+          return {
+            id: String(t.id || t.color || 'A'),
+            nombre: String(t.nombre || ZONE_LABELS[t.color] || 'Equipo'),
+            color: String(t.color || t.id || 'A'),
+            playerIds: Array.isArray(t.playerIds) ? t.playerIds.slice() : []
+          };
+        });
+      }
+
+      this.comodinesIds = Array.isArray(remoteDoc.comodinesIds) ? remoteDoc.comodinesIds.slice() : [];
+
+      this.absentIds.clear();
+      this.absenceReasons.clear();
+      const absReasons = remoteDoc.absenceReasons && typeof remoteDoc.absenceReasons === 'object'
+        ? remoteDoc.absenceReasons
+        : {};
+      if (Array.isArray(remoteDoc.absentIds)) {
+        for (const id of remoteDoc.absentIds) {
+          if (this.byId.size === 0 || this.byId.has(id)) {
+            this.absentIds.add(id);
+            this.absenceReasons.set(id, normalizeReason(absReasons[id] || DEFAULT_REASON));
+          }
+        }
+      }
+
+      this.hasLiveOverride = remoteDoc.hasLiveOverride !== false;
+      this._reconcileZones();
+      this._saveState();
+      this.render();
+      this._emitTeamsChanged();
     }
 
     async load() {
@@ -488,6 +645,10 @@
       this._saveState();
       this.renderAttendance();
       this.renderAbsenceReasons();
+      this.renderTeams();
+      if (this.cloudSync && this.cloudSync.isAuthenticated()) {
+        this.cloudSync.saveSessionTeams(this.currentDate, this.getSessionTeamsPayload());
+      }
     }
 
     toggleAbsent(playerId) {
@@ -520,6 +681,9 @@
       this._saveState();
       this.render();
       if (this.hasLiveOverride) this._emitTeamsChanged();
+      if (this.cloudSync && this.cloudSync.isAuthenticated()) {
+        this.cloudSync.saveSessionTeams(this.currentDate, this.getSessionTeamsPayload());
+      }
       if (removedFromTeam) {
         const p = this.byId.get(playerId);
         this.onNotify(`${p ? p.nombre : 'Jugador'} marcado baja y movido a Ausentes.`);
@@ -555,6 +719,9 @@
       };
 
       this._saveHistory();
+      if (this.cloudSync && this.cloudSync.isAuthenticated()) {
+        this.cloudSync.saveAttendance(fecha, this.history.sessions[fecha]);
+      }
       this.renderDateStatus();
       this.renderHistory();
 
@@ -573,6 +740,9 @@
       sess.absences[playerId] = r;
       sess.updatedAt = new Date().toISOString();
       this._saveHistory();
+      if (this.cloudSync && this.cloudSync.isAuthenticated()) {
+        this.cloudSync.saveAttendance(fecha, this.history.sessions[fecha]);
+      }
 
       if (this.currentDate === fecha && this.absentIds.has(playerId)) {
         this.absenceReasons.set(playerId, r);
@@ -593,6 +763,9 @@
       if (!sess.presentIds.includes(playerId)) sess.presentIds.push(playerId);
       sess.updatedAt = new Date().toISOString();
       this._saveHistory();
+      if (this.cloudSync && this.cloudSync.isAuthenticated()) {
+        this.cloudSync.saveAttendance(fecha, this.history.sessions[fecha]);
+      }
 
       if (this.currentDate === fecha) {
         this.absentIds.delete(playerId);
@@ -614,6 +787,9 @@
       if (!window.confirm(`¿Borrar el registro completo de asistencia del ${formatDateShort(fecha)}?`)) return;
       delete this.history.sessions[fecha];
       this._saveHistory();
+      if (this.cloudSync && this.cloudSync.isAuthenticated()) {
+        this.cloudSync.deleteAttendance(fecha);
+      }
       this.renderDateStatus();
       this.renderHistory();
       this.onNotify(`Registro del ${formatDateShort(fecha)} eliminado.`);
@@ -702,6 +878,11 @@
         }
 
         this._saveHistory();
+        if (this.cloudSync && this.cloudSync.isAuthenticated()) {
+          for (const [f, sObj] of Object.entries(this.history.sessions)) {
+            this.cloudSync.saveAttendance(f, sObj);
+          }
+        }
         if (this.history.sessions[this.currentDate]) {
           this._applyAbsencesFromMap(this.history.sessions[this.currentDate].absences);
           this._reconcileZones();
@@ -802,8 +983,12 @@
       this.hasLiveOverride = false;
       this.selectedPlayerId = null;
       this.dragPlayerId = null;
+      this._remoteSessionOverrideDates.delete(this.currentDate);
       this.generateTeams(this.teamCount || 2, true, false);
       this._emitTeamsChanged();
+      if (this.cloudSync && this.cloudSync.isAuthenticated()) {
+        this.cloudSync.deleteSessionTeams(this.currentDate);
+      }
       this.onNotify('Pizarra restaurada al reparto original de semana_actual.json.');
     }
 
@@ -902,7 +1087,12 @@
       this.hasLiveOverride = Boolean(activateLive);
       this._saveState();
       this.render();
-      if (this.hasLiveOverride) this._emitTeamsChanged();
+      if (this.hasLiveOverride) {
+        this._emitTeamsChanged();
+        if (this.cloudSync && this.cloudSync.isAuthenticated()) {
+          this.cloudSync.saveSessionTeams(this.currentDate, this.getSessionTeamsPayload());
+        }
+      }
       if (!silent) {
         this.onNotify(`Equipos repartidos en ${k} grupos (${present.length} presentes) y pizarra 2D actualizada.`);
       }
@@ -960,6 +1150,9 @@
       this._saveState();
       this.render();
       this._emitTeamsChanged();
+      if (this.cloudSync && this.cloudSync.isAuthenticated()) {
+        this.cloudSync.saveSessionTeams(this.currentDate, this.getSessionTeamsPayload());
+      }
 
       if (targetZoneId === 'ABSENT') {
         this.onNotify(`${player.nombre} movido a Ausentes / Bajas (pizarra 2D actualizada).`);

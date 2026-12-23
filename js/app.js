@@ -1039,6 +1039,10 @@
           applyLiveTeamsToWeekUI();
         }
       });
+      window.__arandaAttendance = state.attendance;
+      if (window.FirebaseSync && typeof window.FirebaseSync.attachAttendance === 'function') {
+        window.FirebaseSync.attachAttendance(state.attendance);
+      }
       state.attendance.load();
     }
 

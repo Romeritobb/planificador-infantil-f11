@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'aranda-riber-v11';
+const CACHE_VERSION = 'aranda-riber-v12';
 const APP_SHELL = [
   './',
   './index.html',
@@ -6,6 +6,7 @@ const APP_SHELL = [
   './css/styles.css',
   './js/app.js',
   './js/asistencia.js',
+  './js/firebase-sync.js',
   './js/jugadores.js',
   './js/board.js',
   './js/timer.js',
@@ -14,6 +15,21 @@ const APP_SHELL = [
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];
+
+const BYPASS_HOSTS = [
+  'googleapis.com',
+  'gstatic.com',
+  'firebaseio.com',
+  'firebaseapp.com',
+  'identitytoolkit.googleapis.com',
+  'securetoken.googleapis.com',
+  'firestore.googleapis.com'
+];
+
+function shouldBypassServiceWorker(hostname) {
+  const host = String(hostname || '').toLowerCase();
+  return BYPASS_HOSTS.some((d) => host === d || host.endsWith('.' + d));
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -37,9 +53,12 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  if (request.method !== 'GET') return;
-
   const url = new URL(request.url);
+
+  // Nunca interceptar ni cachear peticiones de Google / Firebase
+  if (shouldBypassServiceWorker(url.hostname)) return;
+
+  if (request.method !== 'GET') return;
   if (url.origin !== self.location.origin) return;
 
   // Datos JSON: Network-First para actualizarse al instante tras publicar.bat,

@@ -28,6 +28,10 @@
         </div>
       </div>
       <div class="header-actions">
+        <button type="button" class="icon-btn sync-btn is-logged-out" id="btn-sync-auth" title="Sincronización en la nube" aria-label="Estado de sincronización o iniciar sesión">
+          <span class="sync-dot" id="sync-dot" aria-hidden="true"></span>
+          <span class="sync-label" id="sync-label">Iniciar sesión</span>
+        </button>
         <button type="button" class="icon-btn" id="btn-refresh" title="Actualizar datos" aria-label="Actualizar datos">
           <span aria-hidden="true">↻</span>
         </button>
@@ -253,6 +257,46 @@
     <div class="fs-body" id="fs-board-host"></div>
   </div>
 
+  <!-- MODAL SINCRONIZACIÓN / AUTH (solo entrenador) -->
+  <div id="auth-modal" class="auth-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title" hidden>
+    <div class="auth-modal-card">
+      <div class="auth-modal-head">
+        <h2 id="auth-modal-title" class="week-title">Sincronización · Cuerpo técnico</h2>
+        <button type="button" class="btn btn-secondary btn-xs" id="btn-auth-close" aria-label="Cerrar ventana de sincronización">✕</button>
+      </div>
+
+      <div id="auth-login-section">
+        <p class="muted-text auth-note">
+          Inicia sesión para sincronizar asistencia, historial de faltas y equipos en tiempo real entre dispositivos. Sin iniciar sesión la app funciona en modo local.
+        </p>
+        <form id="auth-login-form" class="auth-form">
+          <div>
+            <label class="field-label" for="auth-email">Correo electrónico</label>
+            <input type="email" id="auth-email" class="text-input" autocomplete="email" placeholder="entrenador@club.com" required>
+          </div>
+          <div>
+            <label class="field-label" for="auth-password">Contraseña</label>
+            <input type="password" id="auth-password" class="text-input" autocomplete="current-password" placeholder="••••••••" required>
+          </div>
+          <div id="auth-error" class="auth-error" hidden></div>
+          <button type="submit" class="btn btn-primary" id="btn-auth-submit">Iniciar sesión</button>
+        </form>
+      </div>
+
+      <div id="auth-account-section" class="auth-account-box" hidden>
+        <div class="meta-pill">
+          <span class="meta-k">Cuenta conectada</span>
+          <span class="meta-v" id="auth-user-email">—</span>
+        </div>
+        <div class="meta-pill">
+          <span class="meta-k">Estado en la nube</span>
+          <span class="meta-v" id="auth-sync-detail">Conectando…</span>
+        </div>
+        <button type="button" class="btn btn-danger" id="btn-auth-logout">Cerrar sesión</button>
+      </div>
+    </div>
+  </div>
+
   <!-- TEMPLATE COMPONENTE PIZARRA (compartido entre tarjeta y modal) -->
   <template id="tpl-board">
     <div class="board-widget">
@@ -307,5 +351,6 @@
   <script src="./js/board.js"></script>
   <script src="./js/asistencia.js"></script>
   <script src="./js/app.js"></script>
+  <script type="module" src="./js/firebase-sync.js"></script>
 </body>
 </html>
