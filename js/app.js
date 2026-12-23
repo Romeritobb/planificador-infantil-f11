@@ -65,12 +65,22 @@
     }
   }
 
+  function isCustomBlockEmpty(obj) {
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return true;
+    if ('colors' in obj || 'steps' in obj) {
+      const hasColors = obj.colors && typeof obj.colors === 'object' && Object.keys(obj.colors).length > 0;
+      const hasSteps = Array.isArray(obj.steps) && obj.steps.length > 0;
+      return !hasColors && !hasSteps;
+    }
+    return Object.keys(obj).length === 0;
+  }
+
   function handleBlockCustomChange(blockId, overridesMap, sourceBoard) {
     const fecha = getActiveSessionDate();
     if (!fecha) return;
     if (!state.boardCustomByDate[fecha]) state.boardCustomByDate[fecha] = {};
     const clean = overridesMap && typeof overridesMap === 'object' ? overridesMap : {};
-    if (Object.keys(clean).length === 0) {
+    if (isCustomBlockEmpty(clean)) {
       delete state.boardCustomByDate[fecha][blockId];
       if (Object.keys(state.boardCustomByDate[fecha]).length === 0) {
         delete state.boardCustomByDate[fecha];
@@ -99,7 +109,7 @@
     if (window.FirebaseSync && typeof window.FirebaseSync.isAuthenticated === 'function' && window.FirebaseSync.isAuthenticated()) {
       window.FirebaseSync.saveBoardCustom(fecha, state.boardCustomByDate[fecha] || {});
     }
-    showBanner('Pizarra de este ejercicio restablecida a sus posiciones y colores originales.');
+    showBanner('Pizarra de este ejercicio restablecida a sus pasos, balón y colores originales.');
     setTimeout(() => showBanner(''), 3000);
   }
 

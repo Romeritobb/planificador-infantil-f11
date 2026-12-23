@@ -28,16 +28,111 @@
     { id: 'morado', label: 'Morado', hex: '#9333EA' }
   ];
 
-  function cloneOverrides(map) {
-    const out = {};
-    if (!map || typeof map !== 'object') return out;
-    for (const [id, val] of Object.entries(map)) {
+  const BALL_EDIT_ID = '__BALL__';
+
+  function readXY(pt) {
+    if (!pt) return null;
+    if (Array.isArray(pt) && pt.length >= 2) {
+      const x = Number(pt[0]);
+      const y = Number(pt[1]);
+      if (Number.isFinite(x) && Number.isFinite(y)) return { x, y };
+      return null;
+    }
+    if (typeof pt === 'object' && pt !== null) {
+      const x = Number(pt.x);
+      const y = Number(pt.y);
+      if (Number.isFinite(x) && Number.isFinite(y)) return { x, y };
+    }
+    return null;
+  }
+
+  function cloneStep(step) {
+    const s = step && typeof step === 'object' ? step : {};
+    const posiciones = {};
+    if (s.posiciones && typeof s.posiciones === 'object') {
+      for (const [id, pt] of Object.entries(s.posiciones)) {
+        const xy = readXY(pt);
+        if (xy) posiciones[id] = { x: xy.x, y: xy.y };
+      }
+    }
+    const flechas = Array.isArray(s.flechas)
+      ? s.flechas
+        .map((f) => {
+          if (!f || typeof f !== 'object') return null;
+          const desde = readXY(f.desde);
+          const hasta = readXY(f.hasta);
+          if (!desde || !hasta) return null;
+          const out = { tipo: String(f.tipo || 'carrera'), desde, hasta };
+          if (typeof f.color === 'string' && f.color) out.color = f.color;
+          return out;
+        })
+        .filter(Boolean)
+      : [];
+    const balon = readXY(s.balon);
+    return {
+      titulo: String(s.titulo || ''),
+      texto: String(s.texto || ''),
+      duracionMs: Math.max(700, Number(s.duracionMs) || 2200),
+      posiciones,
+      balon: balon ? { x: balon.x, y: balon.y } : null,
+      flechas
+    };
+  }
+
+  function normalizeCustomData(raw, basePasos) {
+    const out = { colors: {}, steps: null };
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+
+    // Formato v15: { colors: { [id]: hex }, steps?: [...] }
+    if ('colors' in raw || 'steps' in raw) {
+      if (raw.colors && typeof raw.colors === 'object' && !Array.isArray(raw.colors)) {
+        for (const [id, hex] of Object.entries(raw.colors)) {
+          if (typeof hex === 'string' && hex) out.colors[id] = hex;
+        }
+      }
+      if (Array.isArray(raw.steps) && raw.steps.length > 0) {
+        out.steps = raw.steps.map(cloneStep);
+      }
+      return out;
+    }
+
+    // Compatibilidad retroactiva con formato v14 plano: { [slotId]: { x?, y?, color? } }
+    let hasFrame0Pos = false;
+    const frame0Patches = {};
+    for (const [id, val] of Object.entries(raw)) {
       if (!val || typeof val !== 'object') continue;
-      const entry = {};
-      if (typeof val.x === 'number' && Number.isFinite(val.x)) entry.x = val.x;
-      if (typeof val.y === 'number' && Number.isFinite(val.y)) entry.y = val.y;
-      if (typeof val.color === 'string' && val.color) entry.color = val.color;
-      if (Object.keys(entry).length > 0) out[id] = entry;
+      if (typeof val.color === 'string' && val.color) {
+        out.colors[id] = val.color;
+      }
+      const xy = readXY(val);
+      if (xy) {
+        frame0Patches[id] = xy;
+        hasFrame0Pos = true;
+      }
+    }
+    if (hasFrame0Pos && Array.isArray(basePasos) && basePasos.length > 0) {
+      out.steps = basePasos.map(cloneStep);
+      for (const [id, xy] of Object.entries(frame0Patches)) {
+        out.steps[0].posiciones[id] = { x: xy.x, y: xy.y };
+      }
+    }
+    return out;
+  }
+
+  function serializeCustomData(customData) {
+    if (!customData || typeof customData !== 'object') return {};
+    const colors = {};
+    if (customData.colors && typeof customData.colors === 'object') {
+      for (const [id, hex] of Object.entries(customData.colors)) {
+        if (typeof hex === 'string' && hex) colors[id] = hex;
+      }
+    }
+    const hasColors = Object.keys(colors).length > 0;
+    const hasSteps = Array.isArray(customData.steps) && customData.steps.length > 0;
+    if (!hasColors && !hasSteps) return {};
+    const out = { colors };
+    if (hasSteps) {
+      out.steps = customData.steps.map(cloneStep);
     }
     return out;
   }
@@ -95,9 +190,12 @@
 
       this.colors = Object.assign({}, DEFAULT_COLORS, this.data.colores || {});
       this.jugadores = Array.isArray(this.data.jugadores) ? this.data.jugadores : [];
-      this.pasos = Array.isArray(this.data.pasos) && this.data.pasos.length > 0
+      const rawPasos = Array.isArray(this.data.pasos) && this.data.pasos.length > 0
         ? this.data.pasos
         : [{ titulo: 'Inicio', texto: 'Sin pasos definidos.', duracionMs: 2000, posiciones: {}, balon: null, flechas: [] }];
+      this.basePasos = rawPasos.map(cloneStep);
+      this.customData = normalizeCustomData(options.customOverrides, this.basePasos);
+      this.pasos = this.customData.steps || this.basePasos;
       this.zonas = Array.isArray(this.data.zonas) ? this.data.zonas : [];
       this.material = Array.isArray(this.data.material) ? this.data.material : [];
       this.terreno = this.data.terreno || 'medio_campo_f11';
@@ -116,8 +214,7 @@
       this.drawColor = '#FFFFFF';
       this.activeStroke = null;
 
-      // Estado de edición directa de fichas (posición inicial frame 0 y color local del bloque)
-      this.customOverrides = cloneOverrides(options.customOverrides);
+      // Estado de edición paso a paso (keyframes, balón y color local del bloque)
       this.onCustomChange = options.onCustomChange || null;
       this.onCustomReset = options.onCustomReset || null;
       this.editMode = false;
@@ -210,19 +307,65 @@
         this._mountEditUI(node);
       }
 
-      const maxIdx = Math.max(0, this.pasos.length - 1);
-      this.$range.max = String(maxIdx);
-      this.$dots.innerHTML = '';
-      this.$dotBtns = this.pasos.map((_, idx) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'step-dot-btn';
-        btn.textContent = String(idx + 1);
-        btn.title = this.pasos[idx].titulo || `Paso ${idx + 1}`;
-        btn.addEventListener('click', () => this.setStep(idx, true));
-        this.$dots.appendChild(btn);
-        return btn;
-      });
+      this._rebuildStepControls();
+    }
+
+    _hasCustomData() {
+      return (
+        Object.keys(this.customData.colors || {}).length > 0 ||
+        (Array.isArray(this.customData.steps) && this.customData.steps.length > 0)
+      );
+    }
+
+    _ensureEditableSteps() {
+      if (!Array.isArray(this.customData.steps) || this.customData.steps.length === 0) {
+        this.customData.steps = this.basePasos.map(cloneStep);
+      }
+      this.pasos = this.customData.steps;
+    }
+
+    _rebuildStepControls() {
+      const total = this.pasos.length;
+      if (this.stepIndex >= total) this.stepIndex = Math.max(0, total - 1);
+      if (this.stepIndex < 0) this.stepIndex = 0;
+
+      const maxIdx = Math.max(0, total - 1);
+      if (this.$range) {
+        this.$range.max = String(maxIdx);
+      }
+      if (this.$dots) {
+        this.$dots.innerHTML = '';
+        this.$dotBtns = this.pasos.map((_, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'step-dot-btn';
+          btn.textContent = String(idx + 1);
+          btn.title = this.pasos[idx].titulo || `Paso ${idx + 1}`;
+          btn.addEventListener('click', () => this.setStep(idx, true));
+          this.$dots.appendChild(btn);
+          return btn;
+        });
+      }
+
+      if (this.$editStepsList) {
+        this.$editStepsList.innerHTML = '';
+        this.$editStepBtns = this.pasos.map((s, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'edit-step-btn' + (idx === this.stepIndex ? ' is-active' : '');
+          btn.textContent = `Paso ${idx + 1}`;
+          btn.title = s.titulo || `Paso ${idx + 1}`;
+          btn.addEventListener('click', () => this.setStep(idx, true));
+          this.$editStepsList.appendChild(btn);
+          return btn;
+        });
+      }
+
+      if (this.$editStepDelBtn) {
+        this.$editStepDelBtn.disabled = total <= 2;
+      }
+
+      this._syncUI();
     }
 
     _bindEvents() {
@@ -263,9 +406,12 @@
       }
       if (this.$editResetBtn) {
         this.$editResetBtn.addEventListener('click', () => {
-          this.customOverrides = {};
+          this.customData = { colors: {}, steps: null };
+          this.pasos = this.basePasos;
           this.selectedEditId = null;
           this.draggingEditId = null;
+          this.interp = 0;
+          this._rebuildStepControls();
           this._syncEditBar();
           this.render();
           if (typeof this.onCustomReset === 'function') {
@@ -273,17 +419,22 @@
           }
         });
       }
+      if (this.$editStepAddBtn) {
+        this.$editStepAddBtn.addEventListener('click', () => this._addStep());
+      }
+      if (this.$editStepDelBtn) {
+        this.$editStepDelBtn.addEventListener('click', () => this._removeCurrentStep());
+      }
       if (this.$editColorBtns) {
         this.$editColorBtns.forEach((btn) => {
           btn.addEventListener('click', () => {
-            if (!this.selectedEditId) return;
+            if (!this.selectedEditId || this.selectedEditId === BALL_EDIT_ID) return;
             const hex = btn.dataset.hex;
-            const cur = this.customOverrides[this.selectedEditId] || {};
-            this.customOverrides[this.selectedEditId] = { ...cur, color: hex };
+            this.customData.colors[this.selectedEditId] = hex;
             this._syncEditBar();
             this.render();
             if (typeof this.onCustomChange === 'function') {
-              this.onCustomChange(cloneOverrides(this.customOverrides));
+              this.onCustomChange(serializeCustomData(this.customData));
             }
           });
         });
@@ -339,11 +490,11 @@
         }
       });
 
-      // Pointer events compartidos: modo edición de fichas o dibujo libre
+      // Pointer events compartidos: modo edición paso a paso (jugadores + balón) o dibujo libre
       this.$canvas.addEventListener('pointerdown', (e) => {
         if (this.editMode) {
           e.preventDefault();
-          const hit = this._hitTestPlayer(e.clientX, e.clientY);
+          const hit = this._hitTestEditable(e.clientX, e.clientY);
           if (!hit) {
             this.selectedEditId = null;
             this.draggingEditId = null;
@@ -351,8 +502,8 @@
             this.render();
             return;
           }
-          this.selectedEditId = hit.player.id;
-          this.draggingEditId = hit.player.id;
+          this.selectedEditId = hit.id;
+          this.draggingEditId = hit.id;
           this._dragMoved = false;
           this._dragOffset = [hit.px - hit.cx, hit.py - hit.cy];
           if (this.$canvas.setPointerCapture) {
@@ -383,8 +534,16 @@
           const rawY = ((py - this.field.y) / this.field.h) * 100;
           const nx = Math.round(Math.max(2, Math.min(98, rawX)) * 10) / 10;
           const ny = Math.round(Math.max(3, Math.min(97, rawY)) * 10) / 10;
-          const cur = this.customOverrides[this.draggingEditId] || {};
-          this.customOverrides[this.draggingEditId] = { ...cur, x: nx, y: ny };
+          this._ensureEditableSteps();
+          const stepObj = this.customData.steps[this.stepIndex];
+          if (stepObj) {
+            if (this.draggingEditId === BALL_EDIT_ID) {
+              stepObj.balon = { x: nx, y: ny };
+            } else {
+              if (!stepObj.posiciones) stepObj.posiciones = {};
+              stepObj.posiciones[this.draggingEditId] = { x: nx, y: ny };
+            }
+          }
           this._dragMoved = true;
           this.render();
           return;
@@ -410,7 +569,7 @@
           this._syncEditBar();
           this.render();
           if (moved && typeof this.onCustomChange === 'function') {
-            this.onCustomChange(cloneOverrides(this.customOverrides));
+            this.onCustomChange(serializeCustomData(this.customData));
           }
         }
         this.activeStroke = null;
@@ -419,13 +578,52 @@
       this.$canvas.addEventListener('pointercancel', endPointer);
     }
 
+    _addStep() {
+      this._ensureEditableSteps();
+      const last = this.customData.steps[this.customData.steps.length - 1];
+      const nextNum = this.customData.steps.length + 1;
+      const newStep = cloneStep({
+        titulo: `Paso ${nextNum}`,
+        texto: `Movimiento personalizado en el paso ${nextNum}.`,
+        duracionMs: (last && last.duracionMs) || 2200,
+        posiciones: (last && last.posiciones) || {},
+        balon: last && last.balon ? { x: last.balon.x, y: last.balon.y } : null,
+        flechas: []
+      });
+      this.customData.steps.push(newStep);
+      this.stepIndex = this.customData.steps.length - 1;
+      this.interp = 0;
+      this._rebuildStepControls();
+      this._syncEditBar();
+      this.render();
+      if (typeof this.onCustomChange === 'function') {
+        this.onCustomChange(serializeCustomData(this.customData));
+      }
+    }
+
+    _removeCurrentStep() {
+      if (this.pasos.length <= 2) return;
+      this._ensureEditableSteps();
+      this.customData.steps.splice(this.stepIndex, 1);
+      if (this.stepIndex >= this.customData.steps.length) {
+        this.stepIndex = this.customData.steps.length - 1;
+      }
+      this.interp = 0;
+      this._rebuildStepControls();
+      this._syncEditBar();
+      this.render();
+      if (typeof this.onCustomChange === 'function') {
+        this.onCustomChange(serializeCustomData(this.customData));
+      }
+    }
+
     _mountEditUI(node) {
       const editBtn = document.createElement('button');
       editBtn.type = 'button';
       editBtn.className = 'btn btn-secondary btn-ctrl edit-toggle';
       editBtn.dataset.action = 'edit-toggle';
       editBtn.setAttribute('aria-pressed', 'false');
-      editBtn.title = 'Editar posiciones iniciales y colores en este bloque';
+      editBtn.title = 'Editar pasos, balón, posiciones y colores en este bloque';
       editBtn.textContent = '✏️ Editar';
       if (this.$resetBtn && this.$resetBtn.parentElement) {
         this.$resetBtn.insertAdjacentElement('afterend', editBtn);
@@ -436,12 +634,46 @@
       bar.className = 'board-edit-bar';
       bar.hidden = true;
 
+      // Fila 1: selector de pasos + botones + Paso / - Paso
+      const stepsRow = document.createElement('div');
+      stepsRow.className = 'board-edit-steps-row';
+
+      const stepsList = document.createElement('div');
+      stepsList.className = 'board-edit-steps';
+      stepsList.setAttribute('role', 'group');
+      stepsList.setAttribute('aria-label', 'Pasos de la animación');
+      stepsRow.appendChild(stepsList);
+      this.$editStepsList = stepsList;
+
+      const stepOps = document.createElement('div');
+      stepOps.className = 'board-edit-step-ops';
+
+      const addStepBtn = document.createElement('button');
+      addStepBtn.type = 'button';
+      addStepBtn.className = 'btn btn-xs edit-step-add';
+      addStepBtn.textContent = '+ Paso';
+      addStepBtn.title = 'Añadir un nuevo paso copiando las posiciones del último';
+      stepOps.appendChild(addStepBtn);
+      this.$editStepAddBtn = addStepBtn;
+
+      const delStepBtn = document.createElement('button');
+      delStepBtn.type = 'button';
+      delStepBtn.className = 'btn btn-xs edit-step-del';
+      delStepBtn.textContent = '- Paso';
+      delStepBtn.title = 'Eliminar el paso activo';
+      stepOps.appendChild(delStepBtn);
+      this.$editStepDelBtn = delStepBtn;
+
+      stepsRow.appendChild(stepOps);
+      bar.appendChild(stepsRow);
+
+      // Fila 2: estado y acciones
       const head = document.createElement('div');
       head.className = 'board-edit-head';
 
       const status = document.createElement('span');
       status.className = 'board-edit-status';
-      status.textContent = 'Toca o arrastra una ficha para moverla o cambiar su color.';
+      status.textContent = 'Toca o arrastra un jugador o el balón para editar este paso.';
       head.appendChild(status);
       this.$editStatus = status;
 
@@ -465,6 +697,7 @@
       head.appendChild(actions);
       bar.appendChild(head);
 
+      // Fila 3: colores por ejercicio
       const colorsRow = document.createElement('div');
       colorsRow.className = 'board-edit-colors';
       this.$editColorBtns = EDIT_COLORS.map((c) => {
@@ -485,7 +718,7 @@
     }
 
     _syncEditBar() {
-      const hasCustom = Object.keys(this.customOverrides || {}).length > 0;
+      const hasCustom = this._hasCustomData();
       if (this.$editToggle) {
         this.$editToggle.classList.toggle('is-active', this.editMode);
         this.$editToggle.classList.toggle('has-custom', hasCustom && !this.editMode);
@@ -501,26 +734,38 @@
       if (this.$editResetBtn) {
         this.$editResetBtn.disabled = !hasCustom;
       }
+      if (this.$editStepDelBtn) {
+        this.$editStepDelBtn.disabled = this.pasos.length <= 2;
+      }
+      if (this.$editStepBtns) {
+        this.$editStepBtns.forEach((btn, idx) => {
+          btn.classList.toggle('is-active', idx === this.stepIndex);
+        });
+      }
 
-      const selPlayer = this.selectedEditId
+      const isBallSelected = this.selectedEditId === BALL_EDIT_ID;
+      const selPlayer = !isBallSelected && this.selectedEditId
         ? this.jugadores.find((j) => j.id === this.selectedEditId && !j.oculto)
         : null;
-      if (!selPlayer && this.selectedEditId) {
+      if (!isBallSelected && !selPlayer && this.selectedEditId) {
         this.selectedEditId = null;
       }
 
+      const stepNum = this.stepIndex + 1;
       if (this.$editStatus) {
-        if (selPlayer) {
+        if (isBallSelected) {
+          this.$editStatus.textContent = `Editando: ⚽ Balón · Paso ${stepNum} · arrastra para mover`;
+        } else if (selPlayer) {
           const who = selPlayer.nombre ? `${selPlayer.nombre} (${selPlayer.etiqueta || selPlayer.id})` : (selPlayer.etiqueta || selPlayer.id);
-          this.$editStatus.textContent = `Editando: ${who} · elige color o arrastra`;
+          this.$editStatus.textContent = `Editando: ${who} · Paso ${stepNum} · arrastra o cambia color`;
         } else {
-          this.$editStatus.textContent = 'Toca o arrastra una ficha para moverla o cambiar su color (solo este bloque).';
+          this.$editStatus.textContent = `Paso ${stepNum}: toca o arrastra un jugador o el balón para editar este paso.`;
         }
       }
 
       if (this.$editColorBtns) {
         const curColor = selPlayer
-          ? ((this.customOverrides[selPlayer.id] && this.customOverrides[selPlayer.id].color) || this.colors[selPlayer.equipo] || '#2563EB')
+          ? (this.customData.colors[selPlayer.id] || this.colors[selPlayer.equipo] || '#2563EB')
           : '';
         this.$editColorBtns.forEach((b) => {
           b.disabled = !selPlayer;
@@ -545,7 +790,6 @@
           this.$canvas.classList.remove('is-drawing');
         }
         this.pause();
-        this.stepIndex = 0;
         this.interp = 0;
         this._syncUI();
       } else {
@@ -557,40 +801,54 @@
       this.render();
     }
 
-    setCustomOverrides(newMap) {
-      this.customOverrides = cloneOverrides(newMap);
+    setCustomOverrides(newData) {
+      this.customData = normalizeCustomData(newData, this.basePasos);
+      this.pasos = this.customData.steps || this.basePasos;
+      this._rebuildStepControls();
       this._syncEditBar();
       this.render();
     }
 
     _getEffectivePos(stepIdx, playerId) {
-      if (stepIdx === 0 && this.customOverrides && this.customOverrides[playerId]) {
-        const ov = this.customOverrides[playerId];
-        if (typeof ov.x === 'number' && typeof ov.y === 'number') {
-          return [ov.x, ov.y];
-        }
-      }
       const step = this.pasos[stepIdx];
       const pos = step && step.posiciones && step.posiciones[playerId];
-      return Array.isArray(pos) ? pos : null;
+      return readXY(pos);
     }
 
-    _hitTestPlayer(clientX, clientY) {
+    _getEffectiveBall(stepIdx) {
+      const step = this.pasos[stepIdx];
+      return step ? readXY(step.balon) : null;
+    }
+
+    _hitTestEditable(clientX, clientY) {
       const rect = this.$canvas.getBoundingClientRect();
       const px = clientX - rect.left;
       const py = clientY - rect.top;
+
+      // Evaluar primero el balón para poder seleccionarlo incluso pegado a un jugador
+      const bPos = this._getEffectiveBall(this.stepIndex);
+      if (bPos) {
+        const ballR = Math.max(5.5, Math.min(9.5, this.width / 72));
+        const ballHitRadius = Math.max(ballR + 10, 18);
+        const bcx = this._nx(bPos.x);
+        const bcy = this._ny(bPos.y);
+        if (Math.hypot(px - bcx, py - bcy) <= ballHitRadius) {
+          return { id: BALL_EDIT_ID, px, py, cx: bcx, cy: bcy };
+        }
+      }
+
       const r = Math.max(10.5, Math.min(18.5, this.width / 37));
       const hitRadius = Math.max(r + 8, 22);
 
       for (let i = this.jugadores.length - 1; i >= 0; i--) {
         const j = this.jugadores[i];
         if (j.oculto) continue;
-        const pos = this._getEffectivePos(0, j.id);
+        const pos = this._getEffectivePos(this.stepIndex, j.id);
         if (!pos) continue;
-        const cx = this._nx(pos[0]);
-        const cy = this._ny(pos[1]);
+        const cx = this._nx(pos.x);
+        const cy = this._ny(pos.y);
         if (Math.hypot(px - cx, py - cy) <= hitRadius) {
-          return { player: j, px, py, cx, cy };
+          return { id: j.id, player: j, px, py, cx, cy };
         }
       }
       return null;
@@ -694,6 +952,7 @@
       this.stepIndex = Math.max(0, Math.min(this.pasos.length - 1, index));
       this.interp = 0;
       this._syncUI();
+      if (this.editMode) this._syncEditBar();
       this.render();
     }
 
@@ -740,7 +999,7 @@
         showNames: this.showNames,
         highlightPlayer: this.highlightPlayer,
         notice: this.notice,
-        customOverrides: cloneOverrides(this.customOverrides),
+        customOverrides: serializeCustomData(this.customData),
         strokes: this.strokes
       };
     }
@@ -758,7 +1017,9 @@
         this.highlightPlayer = state.highlightPlayer;
       }
       if (state.customOverrides && typeof state.customOverrides === 'object') {
-        this.customOverrides = cloneOverrides(state.customOverrides);
+        this.customData = normalizeCustomData(state.customOverrides, this.basePasos);
+        this.pasos = this.customData.steps || this.basePasos;
+        this._rebuildStepControls();
         this._syncEditBar();
       }
       this.setSpeed(state.speed || 1);
@@ -849,6 +1110,9 @@
       this._drawZones(ctx);
       this._drawMaterial(ctx);
       this._drawArrows(ctx);
+      if (this.editMode && this.stepIndex > 0) {
+        this._drawOnionSkin(ctx);
+      }
       this._drawPlayers(ctx);
       this._drawBall(ctx);
       this._drawStrokes(ctx);
@@ -1112,11 +1376,13 @@
       if (!step || !Array.isArray(step.flechas)) return;
 
       for (const f of step.flechas) {
-        if (!Array.isArray(f.desde) || !Array.isArray(f.hasta)) continue;
-        const x1 = this._nx(f.desde[0]);
-        const y1 = this._ny(f.desde[1]);
-        const x2 = this._nx(f.hasta[0]);
-        const y2 = this._ny(f.hasta[1]);
+        const desde = readXY(f && f.desde);
+        const hasta = readXY(f && f.hasta);
+        if (!desde || !hasta) continue;
+        const x1 = this._nx(desde.x);
+        const y1 = this._ny(desde.y);
+        const x2 = this._nx(hasta.x);
+        const y2 = this._ny(hasta.y);
         const dx = x2 - x1;
         const dy = y2 - y1;
         const len = Math.hypot(dx, dy);
@@ -1178,6 +1444,98 @@
       }
     }
 
+    _drawOnionSkin(ctx) {
+      const prevIdx = this.stepIndex - 1;
+      const curIdx = this.stepIndex;
+      if (prevIdx < 0) return;
+
+      const r = Math.max(10.5, Math.min(18.5, this.width / 37));
+      const ballR = Math.max(5.5, Math.min(9.5, this.width / 72));
+
+      // Rastros de movimiento de jugadores visibles
+      for (const j of this.jugadores) {
+        if (j.oculto) continue;
+        const prev = this._getEffectivePos(prevIdx, j.id);
+        const cur = this._getEffectivePos(curIdx, j.id);
+        if (!prev || !cur) continue;
+        if (Math.hypot(cur.x - prev.x, cur.y - prev.y) < 0.6) continue;
+
+        const x1 = this._nx(prev.x);
+        const y1 = this._ny(prev.y);
+        const x2 = this._nx(cur.x);
+        const y2 = this._ny(cur.y);
+        const angle = Math.atan2(y2 - y1, x2 - x1);
+        const bg = (this.customData.colors && this.customData.colors[j.id]) || this.colors[j.equipo] || '#2563EB';
+
+        ctx.save();
+        // Línea discontinua tenue desde el paso anterior
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.58)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        // Pequeña punta de flecha indicando dirección
+        const head = 7;
+        const ax = x2 - Math.cos(angle) * (r + 3);
+        const ay = y2 - Math.sin(angle) * (r + 3);
+        if (Math.hypot(x2 - x1, y2 - y1) > r + 8) {
+          ctx.setLineDash([]);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.68)';
+          ctx.beginPath();
+          ctx.moveTo(ax, ay);
+          ctx.lineTo(ax - head * Math.cos(angle - Math.PI / 6), ay - head * Math.sin(angle - Math.PI / 6));
+          ctx.lineTo(ax - head * Math.cos(angle + Math.PI / 6), ay - head * Math.sin(angle + Math.PI / 6));
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Ficha fantasma en la posición anterior
+        ctx.globalAlpha = 0.28;
+        ctx.beginPath();
+        ctx.arc(x1, y1, r * 0.72, 0, Math.PI * 2);
+        ctx.fillStyle = bg;
+        ctx.fill();
+        ctx.setLineDash([3, 3]);
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Rastro del balón desde el paso anterior
+      const prevB = this._getEffectiveBall(prevIdx);
+      const curB = this._getEffectiveBall(curIdx);
+      if (prevB && curB && Math.hypot(curB.x - prevB.x, curB.y - prevB.y) >= 0.6) {
+        const bx1 = this._nx(prevB.x);
+        const by1 = this._ny(prevB.y);
+        const bx2 = this._nx(curB.x);
+        const by2 = this._ny(curB.y);
+
+        ctx.save();
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.82)';
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(bx1, by1);
+        ctx.lineTo(bx2, by2);
+        ctx.stroke();
+
+        ctx.globalAlpha = 0.34;
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.arc(bx1, by1, ballR * 0.9, 0, Math.PI * 2);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fill();
+        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = '#090D16';
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
     _drawPlayers(ctx) {
       const nextIdx = this.isPlaying && this.stepIndex < this.pasos.length - 1
         ? this.stepIndex + 1
@@ -1189,14 +1547,14 @@
         if (j.oculto) continue;
         const pA = this._getEffectivePos(this.stepIndex, j.id);
         const pB = this._getEffectivePos(nextIdx, j.id);
-        const posA = Array.isArray(pA) ? pA : (Array.isArray(pB) ? pB : null);
+        const posA = pA || pB;
         if (!posA) continue;
-        const posB = Array.isArray(pB) ? pB : posA;
+        const posB = pB || posA;
 
-        const x = this._nx(lerp(posA[0], posB[0], t));
-        const y = this._ny(lerp(posA[1], posB[1], t));
-        const ov = this.customOverrides && this.customOverrides[j.id];
-        const bg = (ov && ov.color) ? ov.color : (this.colors[j.equipo] || '#2563EB');
+        const x = this._nx(lerp(posA.x, posB.x, t));
+        const y = this._ny(lerp(posA.y, posB.y, t));
+        const customColor = this.customData.colors && this.customData.colors[j.id];
+        const bg = customColor || this.colors[j.equipo] || '#2563EB';
         const fg = isLightHex(bg) ? '#090D16' : '#FFFFFF';
         const isHighlighted = Boolean(
           this.highlightPlayer && j.nombre && normalizeName(j.nombre) === this.highlightPlayer
@@ -1288,21 +1646,33 @@
     }
 
     _drawBall(ctx) {
-      const sA = this.pasos[this.stepIndex] || {};
-      const sB = this.isPlaying && this.stepIndex < this.pasos.length - 1
-        ? this.pasos[this.stepIndex + 1]
-        : sA;
-      const bA = Array.isArray(sA.balon) ? sA.balon : null;
-      const bB = Array.isArray(sB.balon) ? sB.balon : bA;
+      const nextIdx = this.isPlaying && this.stepIndex < this.pasos.length - 1
+        ? this.stepIndex + 1
+        : this.stepIndex;
+      const bA = this._getEffectiveBall(this.stepIndex);
+      const bB = this._getEffectiveBall(nextIdx) || bA;
       if (!bA) return;
 
       // Balón un poco más rápido que los jugadores durante los pases
       const t = this.isPlaying ? easeInOutCubic(clamp01(this.interp * 1.15)) : 0;
-      const x = this._nx(lerp(bA[0], bB[0], t));
-      const y = this._ny(lerp(bA[1], bB[1], t));
+      const x = this._nx(lerp(bA.x, bB.x, t));
+      const y = this._ny(lerp(bA.y, bB.y, t));
       const r = Math.max(5.5, Math.min(9.5, this.width / 72));
+      const isSelected = Boolean(this.editMode && this.selectedEditId === BALL_EDIT_ID);
 
       ctx.save();
+      if (isSelected) {
+        ctx.beginPath();
+        ctx.arc(x, y, r + 7, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(x, y, r + 4, 0, Math.PI * 2);
+        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = '#38BDF8';
+        ctx.stroke();
+      }
+
       ctx.beginPath();
       ctx.arc(x, y + 1.5, r, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(0,0,0,0.45)';

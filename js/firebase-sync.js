@@ -38,6 +38,56 @@ const firebaseConfig = {
   appId: '1:207323911243:web:005a7ae85883d6c4b7a9ce'
 };
 
+function toXYObject(pt) {
+  if (!pt) return null;
+  if (Array.isArray(pt) && pt.length >= 2) {
+    const x = Number(pt[0]);
+    const y = Number(pt[1]);
+    if (Number.isFinite(x) && Number.isFinite(y)) return { x, y };
+    return null;
+  }
+  if (typeof pt === 'object' && pt !== null) {
+    const x = Number(pt.x);
+    const y = Number(pt.y);
+    if (Number.isFinite(x) && Number.isFinite(y)) return { x, y };
+  }
+  return null;
+}
+
+function sanitizeForFirestore(value) {
+  if (value === null || value === undefined) return value;
+  if (typeof value !== 'object') return value;
+  if (Array.isArray(value)) {
+    return value.map((item) => {
+      if (Array.isArray(item)) {
+        const xy = toXYObject(item);
+        return xy || { items: item.map(sanitizeForFirestore) };
+      }
+      return sanitizeForFirestore(item);
+    });
+  }
+  const out = {};
+  for (const [k, v] of Object.entries(value)) {
+    if (v === undefined) continue;
+    if ((k === 'balon' || k === 'desde' || k === 'hasta') && Array.isArray(v)) {
+      const xy = toXYObject(v);
+      out[k] = xy || null;
+      continue;
+    }
+    if (k === 'posiciones' && v && typeof v === 'object' && !Array.isArray(v)) {
+      const posMap = {};
+      for (const [id, pt] of Object.entries(v)) {
+        const xy = toXYObject(pt);
+        if (xy) posMap[id] = xy;
+      }
+      out[k] = posMap;
+      continue;
+    }
+    out[k] = sanitizeForFirestore(v);
+  }
+  return out;
+}
+
 const COL_ATTENDANCE = 'asistencia';
 const COL_TEAMS = 'equipos_sesion';
 const COL_BOARD_CUSTOM = 'pizarra_custom';
@@ -276,7 +326,7 @@ async function runOneTimeMigration(user) {
         if (!bSnap.exists()) {
           await setDoc(bRef, {
             fecha: activeDate,
-            blocks: localBlocks,
+            blocks: sanitizeForFirestore(localBlocks),
             updatedAt: new Date().toISOString(),
             updatedBy: user.uid
           });
@@ -487,7 +537,7 @@ const syncBridge = {
 
   async saveBoardCustom(fecha, blocksMap) {
     if (!state.user || !/^\d{4}-\d{2}-\d{2}$/.test(fecha || '')) return;
-    const cleanBlocks = blocksMap && typeof blocksMap === 'object' ? blocksMap : {};
+    const cleanBlocks = blocksMap && typeof blocksMap === 'object' ? sanitizeForFirestore(blocksMap) : {};
     try {
       if (Object.keys(cleanBlocks).length === 0) {
         await deleteDoc(doc(db, COL_BOARD_CUSTOM, fecha));
