@@ -19,6 +19,29 @@
     C: '#FACC15'
   };
 
+  const EDIT_COLORS = [
+    { id: 'azul', label: 'Azul', hex: '#2563EB' },
+    { id: 'rojo', label: 'Rojo', hex: '#DC2626' },
+    { id: 'verde', label: 'Verde', hex: '#16A34A' },
+    { id: 'amarillo', label: 'Amarillo', hex: '#FACC15' },
+    { id: 'gris', label: 'Gris', hex: '#64748B' },
+    { id: 'morado', label: 'Morado', hex: '#9333EA' }
+  ];
+
+  function cloneOverrides(map) {
+    const out = {};
+    if (!map || typeof map !== 'object') return out;
+    for (const [id, val] of Object.entries(map)) {
+      if (!val || typeof val !== 'object') continue;
+      const entry = {};
+      if (typeof val.x === 'number' && Number.isFinite(val.x)) entry.x = val.x;
+      if (typeof val.y === 'number' && Number.isFinite(val.y)) entry.y = val.y;
+      if (typeof val.color === 'string' && val.color) entry.color = val.color;
+      if (Object.keys(entry).length > 0) out[id] = entry;
+    }
+    return out;
+  }
+
   const TERRAIN_LABELS = {
     campo_f7_transversal: 'F7 sobre medio F11',
     medio_campo_f11: 'Medio campo F11',
@@ -92,6 +115,16 @@
       this.drawMode = false;
       this.drawColor = '#FFFFFF';
       this.activeStroke = null;
+
+      // Estado de edición directa de fichas (posición inicial frame 0 y color local del bloque)
+      this.customOverrides = cloneOverrides(options.customOverrides);
+      this.onCustomChange = options.onCustomChange || null;
+      this.onCustomReset = options.onCustomReset || null;
+      this.editMode = false;
+      this.selectedEditId = null;
+      this.draggingEditId = null;
+      this._dragMoved = false;
+      this._dragOffset = [0, 0];
 
       // Métricas canvas
       this.width = 0;
@@ -170,8 +203,11 @@
         if (this.$scrubber) this.$scrubber.hidden = true;
         if (this.$drawBar) this.$drawBar.hidden = true;
         if (this.$resetBtn) this.$resetBtn.textContent = '↺ Reiniciar';
-      } else if (this.isFullscreen && this.$fsBtn) {
-        this.$fsBtn.hidden = true;
+      } else {
+        if (this.isFullscreen && this.$fsBtn) {
+          this.$fsBtn.hidden = true;
+        }
+        this._mountEditUI(node);
       }
 
       const maxIdx = Math.max(0, this.pasos.length - 1);
@@ -215,6 +251,44 @@
         return;
       }
 
+      if (this.$editToggle) {
+        this.$editToggle.addEventListener('click', () => {
+          this.setEditMode(!this.editMode);
+        });
+      }
+      if (this.$editDoneBtn) {
+        this.$editDoneBtn.addEventListener('click', () => {
+          this.setEditMode(false);
+        });
+      }
+      if (this.$editResetBtn) {
+        this.$editResetBtn.addEventListener('click', () => {
+          this.customOverrides = {};
+          this.selectedEditId = null;
+          this.draggingEditId = null;
+          this._syncEditBar();
+          this.render();
+          if (typeof this.onCustomReset === 'function') {
+            this.onCustomReset();
+          }
+        });
+      }
+      if (this.$editColorBtns) {
+        this.$editColorBtns.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (!this.selectedEditId) return;
+            const hex = btn.dataset.hex;
+            const cur = this.customOverrides[this.selectedEditId] || {};
+            this.customOverrides[this.selectedEditId] = { ...cur, color: hex };
+            this._syncEditBar();
+            this.render();
+            if (typeof this.onCustomChange === 'function') {
+              this.onCustomChange(cloneOverrides(this.customOverrides));
+            }
+          });
+        });
+      }
+
       if (this.$fsBtn && this.onFullscreen) {
         this.$fsBtn.addEventListener('click', () => {
           this.onFullscreen(this);
@@ -233,7 +307,11 @@
 
       // Dibujo libre
       this.$drawToggle.addEventListener('click', () => {
-        this.drawMode = !this.drawMode;
+        const nextDraw = !this.drawMode;
+        if (nextDraw && this.editMode) {
+          this.setEditMode(false);
+        }
+        this.drawMode = nextDraw;
         this.$drawToggle.classList.toggle('is-active', this.drawMode);
         this.$drawToggle.setAttribute('aria-pressed', String(this.drawMode));
         this.$drawTools.hidden = !this.drawMode;
@@ -261,11 +339,34 @@
         }
       });
 
-      // Pointer events para dibujo libre en coordenadas 0..100
+      // Pointer events compartidos: modo edición de fichas o dibujo libre
       this.$canvas.addEventListener('pointerdown', (e) => {
+        if (this.editMode) {
+          e.preventDefault();
+          const hit = this._hitTestPlayer(e.clientX, e.clientY);
+          if (!hit) {
+            this.selectedEditId = null;
+            this.draggingEditId = null;
+            this._syncEditBar();
+            this.render();
+            return;
+          }
+          this.selectedEditId = hit.player.id;
+          this.draggingEditId = hit.player.id;
+          this._dragMoved = false;
+          this._dragOffset = [hit.px - hit.cx, hit.py - hit.cy];
+          if (this.$canvas.setPointerCapture) {
+            try { this.$canvas.setPointerCapture(e.pointerId); } catch {}
+          }
+          this._syncEditBar();
+          this.render();
+          return;
+        }
         if (!this.drawMode) return;
         e.preventDefault();
-        this.$canvas.setPointerCapture(e.pointerId);
+        if (this.$canvas.setPointerCapture) {
+          try { this.$canvas.setPointerCapture(e.pointerId); } catch {}
+        }
         const pt = this._clientToNorm(e.clientX, e.clientY);
         this.activeStroke = { color: this.drawColor, points: [pt] };
         this.strokes.push(this.activeStroke);
@@ -273,6 +374,21 @@
       });
 
       this.$canvas.addEventListener('pointermove', (e) => {
+        if (this.editMode && this.draggingEditId) {
+          e.preventDefault();
+          const rect = this.$canvas.getBoundingClientRect();
+          const px = (e.clientX - rect.left) - this._dragOffset[0];
+          const py = (e.clientY - rect.top) - this._dragOffset[1];
+          const rawX = ((px - this.field.x) / this.field.w) * 100;
+          const rawY = ((py - this.field.y) / this.field.h) * 100;
+          const nx = Math.round(Math.max(2, Math.min(98, rawX)) * 10) / 10;
+          const ny = Math.round(Math.max(3, Math.min(97, rawY)) * 10) / 10;
+          const cur = this.customOverrides[this.draggingEditId] || {};
+          this.customOverrides[this.draggingEditId] = { ...cur, x: nx, y: ny };
+          this._dragMoved = true;
+          this.render();
+          return;
+        }
         if (!this.drawMode || !this.activeStroke) return;
         e.preventDefault();
         const pt = this._clientToNorm(e.clientX, e.clientY);
@@ -283,11 +399,201 @@
         }
       });
 
-      const endStroke = () => {
+      const endPointer = (e) => {
+        if (this.draggingEditId) {
+          const moved = this._dragMoved;
+          if (this.$canvas.releasePointerCapture && e && typeof e.pointerId === 'number') {
+            try { this.$canvas.releasePointerCapture(e.pointerId); } catch {}
+          }
+          this.draggingEditId = null;
+          this._dragMoved = false;
+          this._syncEditBar();
+          this.render();
+          if (moved && typeof this.onCustomChange === 'function') {
+            this.onCustomChange(cloneOverrides(this.customOverrides));
+          }
+        }
         this.activeStroke = null;
       };
-      this.$canvas.addEventListener('pointerup', endStroke);
-      this.$canvas.addEventListener('pointercancel', endStroke);
+      this.$canvas.addEventListener('pointerup', endPointer);
+      this.$canvas.addEventListener('pointercancel', endPointer);
+    }
+
+    _mountEditUI(node) {
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'btn btn-secondary btn-ctrl edit-toggle';
+      editBtn.dataset.action = 'edit-toggle';
+      editBtn.setAttribute('aria-pressed', 'false');
+      editBtn.title = 'Editar posiciones iniciales y colores en este bloque';
+      editBtn.textContent = '✏️ Editar';
+      if (this.$resetBtn && this.$resetBtn.parentElement) {
+        this.$resetBtn.insertAdjacentElement('afterend', editBtn);
+      }
+      this.$editToggle = editBtn;
+
+      const bar = document.createElement('div');
+      bar.className = 'board-edit-bar';
+      bar.hidden = true;
+
+      const head = document.createElement('div');
+      head.className = 'board-edit-head';
+
+      const status = document.createElement('span');
+      status.className = 'board-edit-status';
+      status.textContent = 'Toca o arrastra una ficha para moverla o cambiar su color.';
+      head.appendChild(status);
+      this.$editStatus = status;
+
+      const actions = document.createElement('div');
+      actions.className = 'board-edit-actions';
+
+      const resetBtn = document.createElement('button');
+      resetBtn.type = 'button';
+      resetBtn.className = 'btn btn-secondary btn-xs';
+      resetBtn.textContent = 'Restablecer pizarra';
+      actions.appendChild(resetBtn);
+      this.$editResetBtn = resetBtn;
+
+      const doneBtn = document.createElement('button');
+      doneBtn.type = 'button';
+      doneBtn.className = 'btn btn-primary btn-xs';
+      doneBtn.textContent = 'Listo';
+      actions.appendChild(doneBtn);
+      this.$editDoneBtn = doneBtn;
+
+      head.appendChild(actions);
+      bar.appendChild(head);
+
+      const colorsRow = document.createElement('div');
+      colorsRow.className = 'board-edit-colors';
+      this.$editColorBtns = EDIT_COLORS.map((c) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'edit-color-btn';
+        b.dataset.hex = c.hex;
+        b.innerHTML = `<i class="edit-color-dot" style="background:${c.hex}"></i><span>${c.label}</span>`;
+        colorsRow.appendChild(b);
+        return b;
+      });
+      bar.appendChild(colorsRow);
+
+      const wrap = node.querySelector('.board-canvas-wrap');
+      if (wrap) wrap.insertAdjacentElement('afterend', bar);
+      this.$editBar = bar;
+      this._syncEditBar();
+    }
+
+    _syncEditBar() {
+      const hasCustom = Object.keys(this.customOverrides || {}).length > 0;
+      if (this.$editToggle) {
+        this.$editToggle.classList.toggle('is-active', this.editMode);
+        this.$editToggle.classList.toggle('has-custom', hasCustom && !this.editMode);
+        this.$editToggle.setAttribute('aria-pressed', String(this.editMode));
+      }
+      if (this.$editBar) {
+        this.$editBar.hidden = !this.editMode;
+      }
+      const wrap = this.$canvas?.parentElement;
+      if (wrap) wrap.classList.toggle('is-editing', this.editMode);
+      if (this.$canvas) this.$canvas.classList.toggle('is-editing', this.editMode);
+
+      if (this.$editResetBtn) {
+        this.$editResetBtn.disabled = !hasCustom;
+      }
+
+      const selPlayer = this.selectedEditId
+        ? this.jugadores.find((j) => j.id === this.selectedEditId && !j.oculto)
+        : null;
+      if (!selPlayer && this.selectedEditId) {
+        this.selectedEditId = null;
+      }
+
+      if (this.$editStatus) {
+        if (selPlayer) {
+          const who = selPlayer.nombre ? `${selPlayer.nombre} (${selPlayer.etiqueta || selPlayer.id})` : (selPlayer.etiqueta || selPlayer.id);
+          this.$editStatus.textContent = `Editando: ${who} · elige color o arrastra`;
+        } else {
+          this.$editStatus.textContent = 'Toca o arrastra una ficha para moverla o cambiar su color (solo este bloque).';
+        }
+      }
+
+      if (this.$editColorBtns) {
+        const curColor = selPlayer
+          ? ((this.customOverrides[selPlayer.id] && this.customOverrides[selPlayer.id].color) || this.colors[selPlayer.equipo] || '#2563EB')
+          : '';
+        this.$editColorBtns.forEach((b) => {
+          b.disabled = !selPlayer;
+          b.classList.toggle('is-active', Boolean(selPlayer && b.dataset.hex.toLowerCase() === String(curColor).toLowerCase()));
+        });
+      }
+    }
+
+    setEditMode(flag) {
+      if (this.readOnly) return;
+      const next = Boolean(flag);
+      if (next === this.editMode) return;
+      this.editMode = next;
+      if (next) {
+        if (this.drawMode) {
+          this.drawMode = false;
+          if (this.$drawToggle) {
+            this.$drawToggle.classList.remove('is-active');
+            this.$drawToggle.setAttribute('aria-pressed', 'false');
+          }
+          if (this.$drawTools) this.$drawTools.hidden = true;
+          this.$canvas.classList.remove('is-drawing');
+        }
+        this.pause();
+        this.stepIndex = 0;
+        this.interp = 0;
+        this._syncUI();
+      } else {
+        this.selectedEditId = null;
+        this.draggingEditId = null;
+        this._dragMoved = false;
+      }
+      this._syncEditBar();
+      this.render();
+    }
+
+    setCustomOverrides(newMap) {
+      this.customOverrides = cloneOverrides(newMap);
+      this._syncEditBar();
+      this.render();
+    }
+
+    _getEffectivePos(stepIdx, playerId) {
+      if (stepIdx === 0 && this.customOverrides && this.customOverrides[playerId]) {
+        const ov = this.customOverrides[playerId];
+        if (typeof ov.x === 'number' && typeof ov.y === 'number') {
+          return [ov.x, ov.y];
+        }
+      }
+      const step = this.pasos[stepIdx];
+      const pos = step && step.posiciones && step.posiciones[playerId];
+      return Array.isArray(pos) ? pos : null;
+    }
+
+    _hitTestPlayer(clientX, clientY) {
+      const rect = this.$canvas.getBoundingClientRect();
+      const px = clientX - rect.left;
+      const py = clientY - rect.top;
+      const r = Math.max(10.5, Math.min(18.5, this.width / 37));
+      const hitRadius = Math.max(r + 8, 22);
+
+      for (let i = this.jugadores.length - 1; i >= 0; i--) {
+        const j = this.jugadores[i];
+        if (j.oculto) continue;
+        const pos = this._getEffectivePos(0, j.id);
+        if (!pos) continue;
+        const cx = this._nx(pos[0]);
+        const cy = this._ny(pos[1]);
+        if (Math.hypot(px - cx, py - cy) <= hitRadius) {
+          return { player: j, px, py, cx, cy };
+        }
+      }
+      return null;
     }
 
     _setupResize() {
@@ -350,6 +656,9 @@
 
     play() {
       if (this.pasos.length <= 1) return;
+      if (this.editMode) {
+        this.setEditMode(false);
+      }
       if (this.stepIndex >= this.pasos.length - 1) {
         this.stepIndex = 0;
         this.interp = 0;
@@ -431,6 +740,7 @@
         showNames: this.showNames,
         highlightPlayer: this.highlightPlayer,
         notice: this.notice,
+        customOverrides: cloneOverrides(this.customOverrides),
         strokes: this.strokes
       };
     }
@@ -446,6 +756,10 @@
       }
       if (typeof state.highlightPlayer === 'string') {
         this.highlightPlayer = state.highlightPlayer;
+      }
+      if (state.customOverrides && typeof state.customOverrides === 'object') {
+        this.customOverrides = cloneOverrides(state.customOverrides);
+        this._syncEditBar();
       }
       this.setSpeed(state.speed || 1);
       this.setStep(state.stepIndex || 0, true);
@@ -865,31 +1179,42 @@
     }
 
     _drawPlayers(ctx) {
-      const sA = this.pasos[this.stepIndex] || {};
-      const sB = this.isPlaying && this.stepIndex < this.pasos.length - 1
-        ? this.pasos[this.stepIndex + 1]
-        : sA;
+      const nextIdx = this.isPlaying && this.stepIndex < this.pasos.length - 1
+        ? this.stepIndex + 1
+        : this.stepIndex;
       const t = this.isPlaying ? easeInOutCubic(clamp01(this.interp)) : 0;
       const r = Math.max(10.5, Math.min(18.5, this.width / 37));
 
       for (const j of this.jugadores) {
         if (j.oculto) continue;
-        const pA = sA.posiciones && sA.posiciones[j.id];
-        const pB = sB.posiciones && sB.posiciones[j.id];
+        const pA = this._getEffectivePos(this.stepIndex, j.id);
+        const pB = this._getEffectivePos(nextIdx, j.id);
         const posA = Array.isArray(pA) ? pA : (Array.isArray(pB) ? pB : null);
         if (!posA) continue;
         const posB = Array.isArray(pB) ? pB : posA;
 
         const x = this._nx(lerp(posA[0], posB[0], t));
         const y = this._ny(lerp(posA[1], posB[1], t));
-        const bg = this.colors[j.equipo] || '#2563EB';
+        const ov = this.customOverrides && this.customOverrides[j.id];
+        const bg = (ov && ov.color) ? ov.color : (this.colors[j.equipo] || '#2563EB');
         const fg = isLightHex(bg) ? '#090D16' : '#FFFFFF';
         const isHighlighted = Boolean(
           this.highlightPlayer && j.nombre && normalizeName(j.nombre) === this.highlightPlayer
         );
+        const isEditSelected = Boolean(this.editMode && this.selectedEditId === j.id);
 
         ctx.save();
-        if (isHighlighted) {
+        if (isEditSelected) {
+          ctx.beginPath();
+          ctx.arc(x, y, r + 6.5, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(x, y, r + 3.5, 0, Math.PI * 2);
+          ctx.lineWidth = Math.max(2.4, r * 0.2);
+          ctx.strokeStyle = '#38BDF8';
+          ctx.stroke();
+        } else if (isHighlighted) {
           // Halo doble de alto contraste para destacar la ficha del jugador elegido
           ctx.beginPath();
           ctx.arc(x, y, r + 9, 0, Math.PI * 2);

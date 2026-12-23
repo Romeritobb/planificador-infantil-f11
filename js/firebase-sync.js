@@ -40,6 +40,7 @@ const firebaseConfig = {
 
 const COL_ATTENDANCE = 'asistencia';
 const COL_TEAMS = 'equipos_sesion';
+const COL_BOARD_CUSTOM = 'pizarra_custom';
 const MIGRATION_KEY_PREFIX = 'aranda_firebase_migrated_v1_';
 
 function mapAuthError(code) {
@@ -82,15 +83,20 @@ try {
 const state = {
   user: null,
   attendance: null,
+  boardCustomHandler: null,
   watchedDate: '',
+  watchedBoardDate: '',
   unsubAttendance: null,
   unsubTeams: null,
+  unsubBoardCustom: null,
   status: 'logged-out', // logged-out | syncing | synced | offline | error
   migrating: false,
   lastAttFromCache: false,
   lastAttPending: false,
   lastTeamsFromCache: false,
-  lastTeamsPending: false
+  lastTeamsPending: false,
+  lastBoardFromCache: false,
+  lastBoardPending: false
 };
 
 // Referencias DOM
@@ -146,11 +152,11 @@ function recomputeLiveStatus() {
     setSyncStatus('offline');
     return;
   }
-  if (state.migrating || state.lastAttPending || state.lastTeamsPending) {
+  if (state.migrating || state.lastAttPending || state.lastTeamsPending || state.lastBoardPending) {
     setSyncStatus('syncing');
     return;
   }
-  if (state.lastAttFromCache && state.lastTeamsFromCache) {
+  if (state.lastAttFromCache && state.lastTeamsFromCache && state.lastBoardFromCache) {
     setSyncStatus('offline', 'Usando caché local (esperando conexión con Firestore).');
     return;
   }
@@ -189,7 +195,12 @@ function unsubscribeAll() {
     state.unsubTeams();
     state.unsubTeams = null;
   }
+  if (typeof state.unsubBoardCustom === 'function') {
+    state.unsubBoardCustom();
+    state.unsubBoardCustom = null;
+  }
   state.watchedDate = '';
+  state.watchedBoardDate = '';
 }
 
 function notifyCoach(msg, isErr = false) {
@@ -250,6 +261,26 @@ async function runOneTimeMigration(user) {
           ...payload,
           updatedBy: user.uid
         }, { merge: true });
+      }
+    }
+
+    // 3. Migrar ediciones locales de pizarra 2D para la fecha activa si aún no existen en Firestore
+    if (state.boardCustomHandler && typeof state.boardCustomHandler.getActiveDate === 'function') {
+      const activeDate = state.boardCustomHandler.getActiveDate();
+      const localBlocks = state.boardCustomHandler.getLocalBlocksForDate
+        ? state.boardCustomHandler.getLocalBlocksForDate(activeDate)
+        : {};
+      if (/^\d{4}-\d{2}-\d{2}$/.test(activeDate || '') && Object.keys(localBlocks || {}).length > 0) {
+        const bRef = doc(db, COL_BOARD_CUSTOM, activeDate);
+        const bSnap = await getDoc(bRef);
+        if (!bSnap.exists()) {
+          await setDoc(bRef, {
+            fecha: activeDate,
+            blocks: localBlocks,
+            updatedAt: new Date().toISOString(),
+            updatedBy: user.uid
+          });
+        }
       }
     }
 
@@ -332,7 +363,40 @@ function watchSessionTeams(fecha) {
   );
 }
 
-// Puente público hacia AttendanceManager (js/asistencia.js)
+function watchBoardCustom(fecha) {
+  const cleanDate = /^\d{4}-\d{2}-\d{2}$/.test(fecha || '') ? fecha : '';
+  if (!cleanDate) return;
+  if (state.watchedBoardDate === cleanDate && state.unsubBoardCustom) return;
+
+  if (typeof state.unsubBoardCustom === 'function') {
+    state.unsubBoardCustom();
+    state.unsubBoardCustom = null;
+  }
+  state.watchedBoardDate = cleanDate;
+
+  if (!state.user) return;
+
+  state.unsubBoardCustom = onSnapshot(
+    doc(db, COL_BOARD_CUSTOM, cleanDate),
+    { includeMetadataChanges: true },
+    (docSnap) => {
+      state.lastBoardFromCache = docSnap.metadata.fromCache;
+      state.lastBoardPending = docSnap.metadata.hasPendingWrites;
+      const data = docSnap.exists() ? docSnap.data() : null;
+      const blocksMap = data && data.blocks && typeof data.blocks === 'object' ? data.blocks : {};
+      if (state.boardCustomHandler && typeof state.boardCustomHandler.applyRemoteBoardCustom === 'function') {
+        state.boardCustomHandler.applyRemoteBoardCustom(cleanDate, blocksMap);
+      }
+      recomputeLiveStatus();
+    },
+    (err) => {
+      console.error('[FirebaseSync] Error escuchando pizarra_custom:', err);
+      setSyncStatus('error', 'Sin permisos o error leyendo la colección "pizarra_custom".');
+    }
+  );
+}
+
+// Puente público hacia AttendanceManager (js/asistencia.js) y Pizarra 2D (js/app.js)
 const syncBridge = {
   isAuthenticated() {
     return Boolean(state.user);
@@ -405,6 +469,39 @@ const syncBridge = {
     } catch (err) {
       console.error('[FirebaseSync] Error borrando equipos_sesion:', err);
       setSyncStatus('error', 'No se pudo restaurar el reparto en la nube.');
+    }
+  },
+
+  attachBoardCustom(handler) {
+    if (!handler) return;
+    state.boardCustomHandler = handler;
+    if (state.user && typeof handler.getActiveDate === 'function') {
+      const d = handler.getActiveDate();
+      if (d) watchBoardCustom(d);
+    }
+  },
+
+  watchBoardCustom(fecha) {
+    watchBoardCustom(fecha);
+  },
+
+  async saveBoardCustom(fecha, blocksMap) {
+    if (!state.user || !/^\d{4}-\d{2}-\d{2}$/.test(fecha || '')) return;
+    const cleanBlocks = blocksMap && typeof blocksMap === 'object' ? blocksMap : {};
+    try {
+      if (Object.keys(cleanBlocks).length === 0) {
+        await deleteDoc(doc(db, COL_BOARD_CUSTOM, fecha));
+      } else {
+        await setDoc(doc(db, COL_BOARD_CUSTOM, fecha), {
+          fecha,
+          blocks: cleanBlocks,
+          updatedAt: new Date().toISOString(),
+          updatedBy: state.user.uid
+        });
+      }
+    } catch (err) {
+      console.error('[FirebaseSync] Error guardando pizarra_custom:', err);
+      setSyncStatus('error', 'No se pudieron guardar los ajustes de pizarra en la nube.');
     }
   }
 };
@@ -498,10 +595,17 @@ onAuthStateChanged(auth, async (user) => {
   } else {
     recomputeLiveStatus();
   }
+  if (state.boardCustomHandler && typeof state.boardCustomHandler.getActiveDate === 'function') {
+    const activeBoardDate = state.boardCustomHandler.getActiveDate();
+    if (activeBoardDate) watchBoardCustom(activeBoardDate);
+  }
 });
 
-// Exponer globalmente y enlazar si AttendanceManager ya se creó antes que este módulo
+// Exponer globalmente y enlazar si AttendanceManager / Pizarra ya se crearon antes
 window.FirebaseSync = syncBridge;
 if (window.__arandaAttendance) {
   syncBridge.attachAttendance(window.__arandaAttendance);
+}
+if (window.__arandaBoardCustomHandler) {
+  syncBridge.attachBoardCustom(window.__arandaBoardCustomHandler);
 }

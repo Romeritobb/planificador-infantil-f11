@@ -2287,3 +2287,106 @@ body.modal-open {
   border: 1px solid #ef4444;
   color: var(--text);
 }
+
+/* ---------------- Edición directa en Pizarra 2D ---------------- */
+
+.board-canvas-wrap.is-editing {
+  outline: 3px solid #38bdf8;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.25);
+}
+
+.board-canvas.is-editing {
+  touch-action: none;
+  cursor: grab;
+}
+
+.board-canvas.is-editing:active {
+  cursor: grabbing;
+}
+
+.edit-toggle.is-active {
+  background: #0284c7;
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+
+.edit-toggle.has-custom {
+  border-color: #a855f7;
+  background: rgba(168, 85, 247, 0.18);
+}
+
+.board-edit-bar {
+  background: var(--surface-2);
+  border: 2px solid #38bdf8;
+  border-radius: 11px;
+  padding: 0.6rem 0.72rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.board-edit-bar[hidden] {
+  display: none !important;
+}
+
+.board-edit-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+}
+
+.board-edit-status {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.board-edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.board-edit-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.edit-color-btn {
+  min-height: 36px;
+  padding: 0.22rem 0.6rem;
+  border-radius: 8px;
+  border: 1.5px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  cursor: pointer;
+}
+
+.edit-color-btn:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+
+.edit-color-btn.is-active {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.2);
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+}
+
+.edit-color-dot {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 1.5px solid #ffffff;
+  display: inline-block;
+  flex-shrink: 0;
+}

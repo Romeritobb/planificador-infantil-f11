@@ -6,6 +6,7 @@
   'use strict';
 
   const STORAGE_THEME = 'aranda_theme';
+  const STORAGE_BOARD_CUSTOM = 'aranda_board_custom_v1';
   const state = {
     weekData: null,
     historyData: null,
@@ -24,8 +25,104 @@
     presentPlayers: [],
     absentIds: new Set(),
     adapterAnalysis: null,
-    adapterViewMode: 'adapted' // 'adapted' | 'original'
+    adapterViewMode: 'adapted', // 'adapted' | 'original'
+    boardCustomByDate: {}
   };
+
+  function loadBoardCustom() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORAGE_BOARD_CUSTOM) || '{}');
+      state.boardCustomByDate = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    } catch {
+      state.boardCustomByDate = {};
+    }
+  }
+
+  function saveBoardCustomLocal() {
+    try {
+      localStorage.setItem(STORAGE_BOARD_CUSTOM, JSON.stringify(state.boardCustomByDate || {}));
+    } catch {}
+  }
+
+  function getActiveSessionDate() {
+    return getActiveSession()?.fecha || '';
+  }
+
+  function getBlockCustomOverrides(blockId) {
+    if (state.adapterViewMode === 'original') return {};
+    const fecha = getActiveSessionDate();
+    if (!fecha) return {};
+    return state.boardCustomByDate[fecha]?.[blockId] || {};
+  }
+
+  function syncSiblingBoardOverrides(blockId, sourceBoard, map) {
+    const mainBoard = state.boards.get(blockId);
+    if (mainBoard && mainBoard !== sourceBoard && typeof mainBoard.setCustomOverrides === 'function') {
+      mainBoard.setCustomOverrides(map);
+    }
+    if (state.fsContext && state.fsContext.block?.id === blockId && state.fsContext.board !== sourceBoard) {
+      state.fsContext.board.setCustomOverrides(map);
+    }
+  }
+
+  function handleBlockCustomChange(blockId, overridesMap, sourceBoard) {
+    const fecha = getActiveSessionDate();
+    if (!fecha) return;
+    if (!state.boardCustomByDate[fecha]) state.boardCustomByDate[fecha] = {};
+    const clean = overridesMap && typeof overridesMap === 'object' ? overridesMap : {};
+    if (Object.keys(clean).length === 0) {
+      delete state.boardCustomByDate[fecha][blockId];
+      if (Object.keys(state.boardCustomByDate[fecha]).length === 0) {
+        delete state.boardCustomByDate[fecha];
+      }
+    } else {
+      state.boardCustomByDate[fecha][blockId] = clean;
+    }
+    saveBoardCustomLocal();
+    syncSiblingBoardOverrides(blockId, sourceBoard, clean);
+    if (window.FirebaseSync && typeof window.FirebaseSync.isAuthenticated === 'function' && window.FirebaseSync.isAuthenticated()) {
+      window.FirebaseSync.saveBoardCustom(fecha, state.boardCustomByDate[fecha] || {});
+    }
+  }
+
+  function handleBlockCustomReset(blockId, sourceBoard) {
+    const fecha = getActiveSessionDate();
+    if (!fecha) return;
+    if (state.boardCustomByDate[fecha]) {
+      delete state.boardCustomByDate[fecha][blockId];
+      if (Object.keys(state.boardCustomByDate[fecha]).length === 0) {
+        delete state.boardCustomByDate[fecha];
+      }
+    }
+    saveBoardCustomLocal();
+    syncSiblingBoardOverrides(blockId, sourceBoard, {});
+    if (window.FirebaseSync && typeof window.FirebaseSync.isAuthenticated === 'function' && window.FirebaseSync.isAuthenticated()) {
+      window.FirebaseSync.saveBoardCustom(fecha, state.boardCustomByDate[fecha] || {});
+    }
+    showBanner('Pizarra de este ejercicio restablecida a sus posiciones y colores originales.');
+    setTimeout(() => showBanner(''), 3000);
+  }
+
+  function applyRemoteBoardCustom(fecha, remoteBlocks) {
+    if (!fecha) return;
+    const clean = remoteBlocks && typeof remoteBlocks === 'object' && !Array.isArray(remoteBlocks) ? remoteBlocks : {};
+    if (Object.keys(clean).length === 0) {
+      delete state.boardCustomByDate[fecha];
+    } else {
+      state.boardCustomByDate[fecha] = clean;
+    }
+    saveBoardCustomLocal();
+
+    if (fecha !== getActiveSessionDate()) return;
+    for (const [blockId, board] of state.boards.entries()) {
+      if (typeof board.setCustomOverrides === 'function') {
+        board.setCustomOverrides(getBlockCustomOverrides(blockId));
+      }
+    }
+    if (state.fsContext && state.fsContext.block && typeof state.fsContext.board.setCustomOverrides === 'function') {
+      state.fsContext.board.setCustomOverrides(getBlockCustomOverrides(state.fsContext.block.id));
+    }
+  }
 
   // Referencias DOM
   const $ = (id) => document.getElementById(id);
@@ -653,12 +750,18 @@
         const mapping = buildLiveTaskMapping(ref.block);
         board.updatePlayers(mapping.pizarraJugadores);
         board.setNotice(mapping.notice || '');
+        if (typeof board.setCustomOverrides === 'function') {
+          board.setCustomOverrides(getBlockCustomOverrides(blockId));
+        }
       }
     }
     if (state.fsContext && state.fsContext.block?.pizarra) {
       const mapping = buildLiveTaskMapping(state.fsContext.block);
       state.fsContext.board.updatePlayers(mapping.pizarraJugadores);
       state.fsContext.board.setNotice(mapping.notice || '');
+      if (typeof state.fsContext.board.setCustomOverrides === 'function') {
+        state.fsContext.board.setCustomOverrides(getBlockCustomOverrides(state.fsContext.block.id));
+      }
     }
   }
 
@@ -721,6 +824,9 @@
 
     if (state.attendance && typeof state.attendance.setSessionContext === 'function') {
       state.attendance.setSessionContext(session);
+    }
+    if (window.FirebaseSync && typeof window.FirebaseSync.watchBoardCustom === 'function' && session.fecha) {
+      window.FirebaseSync.watchBoardCustom(session.fecha);
     }
 
     const visibleBlocks = bloques.filter((b) => b.visible_jugadores === true);
@@ -875,6 +981,9 @@
       const pizarraData = { ...block.pizarra, jugadores: mapping.pizarraJugadores };
       const board = new window.TacticalBoard(pizarraData, boardHost, {
         notice: mapping.notice || '',
+        customOverrides: getBlockCustomOverrides(block.id),
+        onCustomChange: (ov) => handleBlockCustomChange(block.id, ov, board),
+        onCustomReset: () => handleBlockCustomReset(block.id, board),
         onFullscreen: (srcBoard) => openFullscreen(block, srcBoard)
       });
       state.boards.set(block.id, board);
@@ -955,6 +1064,9 @@
       showNames: prevState.showNames,
       highlightPlayer: prevState.highlightPlayer,
       notice: mapping.notice || '',
+      customOverrides: getBlockCustomOverrides(block.id),
+      onCustomChange: (ov) => handleBlockCustomChange(block.id, ov, fsBoard),
+      onCustomReset: () => handleBlockCustomReset(block.id, fsBoard),
       autoPlay: prevState.isPlaying
     });
 
@@ -1250,6 +1362,16 @@
         state.adapterViewMode = state.adapterViewMode === 'original' ? 'adapted' : 'original';
         refreshAdaptationUI();
       });
+    }
+
+    loadBoardCustom();
+    window.__arandaBoardCustomHandler = {
+      getActiveDate: getActiveSessionDate,
+      getLocalBlocksForDate: (f) => state.boardCustomByDate[f] || {},
+      applyRemoteBoardCustom
+    };
+    if (window.FirebaseSync && typeof window.FirebaseSync.attachBoardCustom === 'function') {
+      window.FirebaseSync.attachBoardCustom(window.__arandaBoardCustomHandler);
     }
 
     loadData(false);
