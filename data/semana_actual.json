@@ -1,20 +1,20 @@
 {
   "microcicloId": "2026-S53",
-  "titulo": "Especial Navidad · 1-5-2-1-2: fluidez, giro por MC, amplitud y retorno",
+  "titulo": "Especial Navidad · 1-5-2-1-2: zigzag a media altura, giro por MC y retorno",
   "fechaInicio": "2026-12-28",
   "fechaFin": "2027-01-03",
-  "objetivoSemanal": "Mantener la identidad del 1-5-2-1-2 en sesión única de Navidad: circulación fluida en salida, mediocentros perfilados, giro de juego al carril opuesto con amplitud máxima y retorno defensivo de carrileros en menos de 6 segundos, sumando trabajo técnico aplicado y dinámicas lúdicas.",
-  "cargaSemanal": "Media-Alta · Sesión única de Navidad (Miércoles 75 min)",
+  "objetivoSemanal": "Mantener la identidad del 1-5-2-1-2 en sesión única de Navidad adaptada a 12 jugadores (1 POR + 11 JUG): conducción en zigzag con pase a media altura y control orientado, mediocentros perfilados, giro de juego con amplitud y retorno defensivo de carrileros en menos de 6 segundos.",
+  "cargaSemanal": "Media-Alta · Sesión única de Navidad (Miércoles 75 min · 1 POR + 11 JUG)",
   "plantillaBase": {
-    "porteros": 2,
-    "jugadores": 12
+    "porteros": 1,
+    "jugadores": 11
   },
   "sesiones": [
     {
       "id": "miercoles",
       "dia": "Miércoles",
       "fecha": "2026-12-30",
-      "objetivoDia": "Especial Navidad (1-5-2-1-2): salida fluida, giro por MC perfilado, amplitud máxima y retorno rápido (<6 s)",
+      "objetivoDia": "Especial Navidad (1 POR + 11 JUG): zigzag + media altura, giro por MC perfilado, amplitud y retorno (<6 s)",
       "cargaEstimada": "Media-Alta · 75 min (RPE 7/10)",
       "bloques": [
         {
@@ -25,8 +25,8 @@
           "duracionMin": 12,
           "formato_base": "subgrupos",
           "jugadores_previstos": {
-            "por": 2,
-            "jug": 12
+            "por": 1,
+            "jug": 11
           },
           "timer": {
             "series": 2,
@@ -34,22 +34,22 @@
             "descansoSeg": 90
           },
           "espacio": "Campo F7 transversal: 2 pasillos de conducción de 15 m hacia cuadrícula central 3x3 de aros/conos",
-          "repartoJugadores": "Azul (7: Tibi + 6 JUG) vs Rojo (7: David + 6 JUG) en relevos simultáneos",
+          "repartoJugadores": "Azul (6 JUG) vs Rojo (5 JUG + David POR) en relevos simultáneos",
           "equipos": [
             {
-              "nombre": "Azul (Relevos Navidad · 7)",
+              "nombre": "Azul (Relevos Navidad · 6)",
               "color": "A",
-              "jugadores": ["Tibi", "Bruno", "Abel", "Andrés", "Ichi", "Gero", "Mati"]
+              "jugadores": ["Bruno", "Abel", "Ichi", "Nico", "Gero", "Mati"]
             },
             {
-              "nombre": "Rojo (Relevos Navidad · 7)",
+              "nombre": "Rojo (Relevos Navidad · 6)",
               "color": "B",
-              "jugadores": ["David", "Xandru", "Iker", "Lucas", "Nico", "Izan", "Chris"]
+              "jugadores": ["David", "Xandru", "Iker", "Lucas", "Izan", "Chris"]
             }
           ],
           "visible_jugadores": true,
-          "descripcion_jugador": "¡Tres en raya navideño con balón! Conduce rápido 15 metros, coloca tu peto en la cuadrícula central y vuelve para chocar la mano al siguiente compañero. Cuando los 3 petos estén puestos, seguid moviéndolos hasta hacer raya antes que el otro equipo.",
-          "descripcion": "Activación lúdica en relevos competitivos Azul vs Rojo (7 vs 7 incluyendo a Tibi y David). Cada equipo dispone de 3 petos. El jugador conduce 15 m hasta la cuadrícula 3x3 central, deja su peto en un cuadro libre y vuelve en sprint a dar el relevo. Una vez colocados los 3 petos de su color, los siguientes corredores mueven un peto propio a un cuadro vacío hasta completar tres en raya. Cerrar con 3 min de movilidad articular dinámica.",
+          "descripcion_jugador": "¡Tres en raya navideño con balón! En dos equipos de 6, conduce rápido 15 metros, coloca tu peto en la cuadrícula central y vuelve para chocar la mano al siguiente compañero. Cuando los 3 petos estén puestos, seguid moviéndolos hasta hacer raya antes que el otro equipo.",
+          "descripcion": "Activación lúdica en relevos competitivos Azul vs Rojo (6 vs 6, con David participando en la conducción y los relevos de Rojo al haber un solo portero). Cada equipo dispone de 3 petos. El jugador conduce 15 m hasta la cuadrícula 3x3 central, deja su peto en un cuadro libre y vuelve en sprint a dar el relevo. Una vez colocados los 3 petos de su color, los siguientes corredores mueven un peto propio a un cuadro vacío hasta completar tres en raya. Cerrar con 3 min de movilidad articular dinámica.",
           "consignas": [
             "Conducción rápida con cabeza levantada para leer qué casilla del 3x3 conviene ocupar o bloquear.",
             "Frenada controlada al llegar al 3x3 y arrancada explosiva en la vuelta para dar el relevo.",
@@ -116,29 +116,27 @@
               { "tipo": "cono", "x": 76, "y": 58, "color": "#DC2626" }
             ],
             "jugadores": [
-              { "id": "P1", "equipo": "P", "etiqueta": "POR", "nombre": "Tibi" },
               { "id": "A1", "equipo": "A", "etiqueta": "DFC", "nombre": "Bruno" },
               { "id": "A2", "equipo": "A", "etiqueta": "DFC", "nombre": "Abel" },
-              { "id": "A3", "equipo": "A", "etiqueta": "LAT", "nombre": "Andrés" },
-              { "id": "A4", "equipo": "A", "etiqueta": "MED", "nombre": "Ichi" },
+              { "id": "A3", "equipo": "A", "etiqueta": "MED", "nombre": "Ichi" },
+              { "id": "A4", "equipo": "A", "etiqueta": "MED", "nombre": "Nico" },
               { "id": "A5", "equipo": "A", "etiqueta": "DEL", "nombre": "Gero" },
               { "id": "A6", "equipo": "A", "etiqueta": "LAT", "nombre": "Mati" },
-              { "id": "P2", "equipo": "P", "etiqueta": "POR", "nombre": "David" },
+              { "id": "P1", "equipo": "P", "etiqueta": "POR", "nombre": "David" },
               { "id": "B1", "equipo": "B", "etiqueta": "DFC", "nombre": "Xandru" },
               { "id": "B2", "equipo": "B", "etiqueta": "LAT", "nombre": "Iker" },
               { "id": "B3", "equipo": "B", "etiqueta": "MED", "nombre": "Lucas" },
-              { "id": "B4", "equipo": "B", "etiqueta": "MED", "nombre": "Nico" },
-              { "id": "B5", "equipo": "B", "etiqueta": "DEL", "nombre": "Izan" },
-              { "id": "B6", "equipo": "B", "etiqueta": "LAT", "nombre": "Chris" }
+              { "id": "B4", "equipo": "B", "etiqueta": "DEL", "nombre": "Izan" },
+              { "id": "B5", "equipo": "B", "etiqueta": "LAT", "nombre": "Chris" }
             ],
             "pasos": [
               {
                 "titulo": "Salida simultánea en relevos (15 m)",
-                "texto": "Los primeros de Azul (Andrés) y Rojo (Iker) salen en conducción rápida con un peto hacia la cuadrícula 3x3 central mientras sus equipos animan desde la línea de salida.",
+                "texto": "Los primeros de Azul (Ichi) y Rojo (Iker) salen en conducción rápida con un peto hacia la cuadrícula 3x3 central mientras sus equipos animan desde la línea.",
                 "duracionMs": 2100,
                 "posiciones": {
-                  "P1": [10, 74], "A1": [11, 26], "A2": [14, 34], "A3": [24, 42], "A4": [11, 50], "A5": [14, 58], "A6": [11, 66],
-                  "P2": [90, 26], "B1": [89, 74], "B2": [76, 58], "B3": [89, 50], "B4": [86, 42], "B5": [89, 66], "B6": [86, 34]
+                  "A1": [11, 28], "A2": [14, 38], "A3": [24, 42], "A4": [11, 50], "A5": [14, 60], "A6": [11, 70],
+                  "P1": [90, 28], "B1": [89, 70], "B2": [76, 58], "B3": [89, 50], "B4": [86, 40], "B5": [86, 62]
                 },
                 "balon": [26, 42],
                 "flechas": [
@@ -148,11 +146,11 @@
               },
               {
                 "titulo": "Primer peto colocado en el 3x3",
-                "texto": "Andrés y Iker depositan el peto en un cuadro del 3x3, frenan controlando el balón y vuelven rápido hacia su base para chocar la mano al compañero.",
+                "texto": "Ichi e Iker dejan el peto en un cuadro libre, frenan controlando el balón y regresan rápido a su base para chocar la mano al siguiente relevo.",
                 "duracionMs": 2200,
                 "posiciones": {
-                  "P1": [10, 74], "A1": [11, 26], "A2": [14, 34], "A3": [43, 35], "A4": [14, 46], "A5": [14, 58], "A6": [11, 66],
-                  "P2": [90, 26], "B1": [89, 74], "B2": [57, 65], "B3": [86, 54], "B4": [86, 42], "B5": [89, 66], "B6": [86, 34]
+                  "A1": [11, 28], "A2": [14, 38], "A3": [43, 35], "A4": [16, 48], "A5": [14, 60], "A6": [11, 70],
+                  "P1": [90, 28], "B1": [89, 70], "B2": [57, 65], "B3": [84, 52], "B4": [86, 40], "B5": [86, 62]
                 },
                 "balon": [43, 37],
                 "flechas": [
@@ -162,25 +160,25 @@
               },
               {
                 "titulo": "Relevo explosivo de la segunda pareja",
-                "texto": "Salen Ichi (Azul) y Lucas (Rojo) tras recibir el toque, buscando ocupar el centro del 3x3 o bloquear la diagonal rival.",
+                "texto": "Salen Nico (Azul) y Lucas (Rojo) tras recibir el toque, buscando ocupar el centro del 3x3 o bloquear la diagonal rival.",
                 "duracionMs": 2200,
                 "posiciones": {
-                  "P1": [10, 74], "A1": [11, 26], "A2": [14, 34], "A3": [12, 42], "A4": [33, 49], "A5": [14, 58], "A6": [11, 66],
-                  "P2": [90, 26], "B1": [89, 74], "B2": [88, 58], "B3": [67, 50], "B4": [86, 42], "B5": [89, 66], "B6": [86, 34]
+                  "A1": [11, 28], "A2": [14, 38], "A3": [12, 46], "A4": [33, 50], "A5": [14, 60], "A6": [11, 70],
+                  "P1": [90, 28], "B1": [89, 70], "B2": [88, 60], "B3": [67, 50], "B4": [86, 40], "B5": [86, 62]
                 },
-                "balon": [35, 49],
+                "balon": [35, 50],
                 "flechas": [
-                  { "tipo": "conduccion", "desde": [33, 49], "hasta": [49, 50], "color": "#38BDF8" },
+                  { "tipo": "conduccion", "desde": [33, 50], "hasta": [49, 50], "color": "#38BDF8" },
                   { "tipo": "conduccion", "desde": [67, 50], "hasta": [56, 35], "color": "#F87171" }
                 ]
               },
               {
                 "titulo": "Reubicación de peto para hacer raya",
-                "texto": "Con los 3 petos ya colocados, Mati y Chris conducen hasta la cuadrícula para mover uno de sus petos y buscar el tres en raya ganador.",
+                "texto": "Con los 3 petos ya colocados, Mati y Chris conducen hasta la cuadrícula para mover uno de sus petos y completar el tres en raya.",
                 "duracionMs": 2200,
                 "posiciones": {
-                  "P1": [10, 74], "A1": [11, 26], "A2": [14, 34], "A3": [12, 42], "A4": [14, 50], "A5": [14, 58], "A6": [44, 65],
-                  "P2": [90, 26], "B1": [89, 74], "B2": [88, 58], "B3": [86, 50], "B4": [86, 42], "B5": [89, 66], "B6": [56, 35]
+                  "A1": [11, 28], "A2": [14, 38], "A3": [12, 46], "A4": [14, 52], "A5": [14, 60], "A6": [44, 65],
+                  "P1": [90, 28], "B1": [89, 70], "B2": [88, 60], "B3": [86, 50], "B4": [86, 40], "B5": [56, 35]
                 },
                 "balon": [46, 65],
                 "flechas": [
@@ -189,12 +187,12 @@
                 ]
               },
               {
-                "titulo": "Celebración y 3 min de movilidad dinámica",
-                "texto": "Tras varias rondas rápidas, ambos equipos cierran con movilidad de cadera, tobillos, isquiotibiales y activación progresiva para pasar a la rueda en Y.",
+                "titulo": "Cierre con 3 min de movilidad dinámica",
+                "texto": "Tras las rondas competitivas, ambos grupos realizan movilidad de cadera, tobillos e isquiotibiales para pasar al circuito de zigzag y media altura.",
                 "duracionMs": 2200,
                 "posiciones": {
-                  "P1": [26, 66], "A1": [22, 34], "A2": [26, 42], "A3": [30, 50], "A4": [26, 58], "A5": [22, 50], "A6": [30, 38],
-                  "P2": [74, 34], "B1": [78, 66], "B2": [74, 58], "B3": [70, 50], "B4": [74, 42], "B5": [78, 50], "B6": [70, 62]
+                  "A1": [22, 34], "A2": [26, 42], "A3": [30, 50], "A4": [26, 58], "A5": [22, 50], "A6": [30, 38],
+                  "P1": [74, 34], "B1": [78, 66], "B2": [74, 58], "B3": [70, 50], "B4": [74, 42], "B5": [78, 50]
                 },
                 "balon": [50, 50],
                 "flechas": []
@@ -204,41 +202,41 @@
         },
         {
           "id": "mie-b2",
-          "nombre": "Bloque 2 · Técnica aplicada al modelo: Doble rueda en \"Y\" (giro y cambio de banda)",
+          "nombre": "Bloque 2 · Técnica aplicada: Doble circuito zigzag + pase a media altura y control orientado",
           "tipo": "Técnica aplicada",
-          "objetivoTactico": "Perfil corporal del MC y cambio de orientación tenso",
+          "objetivoTactico": "Conducción en zigzag, pase a media altura y control orientado",
           "duracionMin": 16,
           "formato_base": "subgrupos",
           "jugadores_previstos": {
-            "por": 2,
-            "jug": 12
+            "por": 1,
+            "jug": 11
           },
           "timer": {
             "series": 2,
-            "trabajoSeg": 450,
-            "descansoSeg": 60
+            "trabajoSeg": 420,
+            "descansoSeg": 120
           },
-          "espacio": "2 estaciones paralelas en \"Y\" de 28x20 m con pica central y bandas opuestas delimitadas",
-          "repartoJugadores": "2 estaciones simultáneas de 7 jugadores (Azul: 6 + Tibi POR · Rojo: 6 + David POR · 8 min por perfil)",
+          "espacio": "Campo F7 transversal: 2 circuitos paralelos con 2 filas enfrentadas de conos en zigzag (12-14 m entre extremos)",
+          "repartoJugadores": "2 circuitos simultáneos de 6 jugadores (Azul arriba · Rojo + David abajo · 3 por lado sin colas)",
           "equipos": [
             {
-              "nombre": "Azul (Estación 1 · 7)",
+              "nombre": "Azul (Circuito 1 · 6)",
               "color": "A",
-              "jugadores": ["Tibi", "Bruno", "Abel", "Andrés", "Ichi", "Gero", "Mati"]
+              "jugadores": ["Bruno", "Abel", "Ichi", "Nico", "Gero", "Mati"]
             },
             {
-              "nombre": "Rojo (Estación 2 · 7)",
+              "nombre": "Rojo (Circuito 2 · 6)",
               "color": "B",
-              "jugadores": ["David", "Xandru", "Iker", "Lucas", "Nico", "Izan", "Chris"]
+              "jugadores": ["David", "Xandru", "Iker", "Lucas", "Izan", "Chris"]
             }
           ],
           "visible_jugadores": true,
-          "descripcion_jugador": "En dos grupos de 7 hacemos una rueda en forma de Y: pase al mediocentro, pared rápida con apoyo, control orientado con la pierna más lejana y pase tenso al carrilero de la banda contraria. ¡8 minutos hacia la derecha y 8 hacia la izquierda!",
-          "descripcion": "Dos ruedas en \"Y\" simultáneas (sin filas largas, 6 campo + 1 POR en cada estación). Serie 1 (8 min): orientación y cambio de juego hacia banda derecha. Serie 2 (8 min): hacia banda izquierda. El portero/central inicia sobre el mediocentro junto a la pica; devolución o pared de apoyo, control orientado con pierna alejada abriendo perfil corporal y pase tenso al carrilero pegado a la banda opuesta. Todos rotan un puesto tras su acción.",
+          "descripcion_jugador": "Dos circuitos de técnica por equipos: sal en zigzag rápido entre los conos, al salir manda un pase a media altura al compañero de enfrente y cambia de fila. Quien recibe amortigua con control orientado y hace el zigzag por la otra fila de conos.",
+          "descripcion": "Dos circuitos paralelos simultáneos de 6 jugadores (3 en cada extremo para cero filas; David trabaja pies, control orientado y golpeo a media altura como uno más). Cada circuito tiene 2 filas paralelas de conos en zigzag enfrentadas: ida en zigzag por la fila 1 -> pase tenso a media altura al jugador de enfrente -> control orientado amortiguando y perfilando el balón -> conducción en zigzag por la fila 2 de vuelta -> pase a media altura al inicio y rotación continua. En la 2ª serie invertir pierna dominante en zigzag y control.",
           "consignas": [
-            "Separarse de la pica y perfilar el cuerpo antes de recibir para ver la banda contraria.",
-            "Primer toque orientado con la pierna alejada sacando el balón del cono rival con ritmo.",
-            "Pase tenso raso hacia el carrilero pegado a la cal y rotación inmediata al siguiente cono."
+            "Conducción corta y ágil en zigzag tocando con ambos pies y cambiando rápido de dirección en cada cono.",
+            "Al salir del último cono, golpeo limpio con empeine interior para enviar un pase a media altura preciso.",
+            "Control orientado amortiguando el balón al bajarlo hacia la entrada de la segunda fila de conos para no perder ritmo."
           ],
           "pizarra": {
             "terreno": "campo_f7_transversal",
@@ -257,7 +255,7 @@
                 "color": "rgba(37, 99, 235, 0.09)",
                 "borde": "rgba(96, 165, 250, 0.72)",
                 "discontinua": true,
-                "etiqueta": "Estación 1 · Y (Azul + Tibi)"
+                "etiqueta": "Circuito 1 · Azul (6)"
               },
               {
                 "x": 5,
@@ -267,104 +265,110 @@
                 "color": "rgba(220, 38, 38, 0.09)",
                 "borde": "rgba(248, 113, 113, 0.72)",
                 "discontinua": true,
-                "etiqueta": "Estación 2 · Y (Rojo + David)"
+                "etiqueta": "Circuito 2 · Rojo + David (6)"
               }
             ],
             "material": [
-              { "tipo": "pica", "x": 45, "y": 27, "color": "#F97316" },
-              { "tipo": "pica", "x": 45, "y": 73, "color": "#F97316" },
-              { "tipo": "cono", "x": 12, "y": 27, "color": "#FFFFFF" },
-              { "tipo": "cono", "x": 85, "y": 13, "color": "#FACC15" },
-              { "tipo": "cono", "x": 85, "y": 40, "color": "#FACC15" },
-              { "tipo": "cono", "x": 12, "y": 73, "color": "#FFFFFF" },
-              { "tipo": "cono", "x": 85, "y": 60, "color": "#FACC15" },
-              { "tipo": "cono", "x": 85, "y": 87, "color": "#FACC15" }
+              { "tipo": "cono", "x": 24, "y": 15, "color": "#F97316" },
+              { "tipo": "cono", "x": 31, "y": 19, "color": "#F97316" },
+              { "tipo": "cono", "x": 38, "y": 15, "color": "#F97316" },
+              { "tipo": "cono", "x": 45, "y": 19, "color": "#F97316" },
+              { "tipo": "cono", "x": 55, "y": 35, "color": "#FACC15" },
+              { "tipo": "cono", "x": 62, "y": 39, "color": "#FACC15" },
+              { "tipo": "cono", "x": 69, "y": 35, "color": "#FACC15" },
+              { "tipo": "cono", "x": 76, "y": 39, "color": "#FACC15" },
+              { "tipo": "cono", "x": 24, "y": 62, "color": "#F97316" },
+              { "tipo": "cono", "x": 31, "y": 66, "color": "#F97316" },
+              { "tipo": "cono", "x": 38, "y": 62, "color": "#F97316" },
+              { "tipo": "cono", "x": 45, "y": 66, "color": "#F97316" },
+              { "tipo": "cono", "x": 55, "y": 82, "color": "#FACC15" },
+              { "tipo": "cono", "x": 62, "y": 86, "color": "#FACC15" },
+              { "tipo": "cono", "x": 69, "y": 82, "color": "#FACC15" },
+              { "tipo": "cono", "x": 76, "y": 86, "color": "#FACC15" }
             ],
             "jugadores": [
-              { "id": "P1", "equipo": "P", "etiqueta": "POR", "nombre": "Tibi" },
               { "id": "A1", "equipo": "A", "etiqueta": "DFC", "nombre": "Bruno" },
               { "id": "A2", "equipo": "A", "etiqueta": "DFC", "nombre": "Abel" },
               { "id": "A3", "equipo": "A", "etiqueta": "MED", "nombre": "Ichi" },
-              { "id": "A4", "equipo": "A", "etiqueta": "DEL", "nombre": "Gero" },
-              { "id": "A5", "equipo": "A", "etiqueta": "LAT", "nombre": "Andrés" },
+              { "id": "A4", "equipo": "A", "etiqueta": "MED", "nombre": "Nico" },
+              { "id": "A5", "equipo": "A", "etiqueta": "DEL", "nombre": "Gero" },
               { "id": "A6", "equipo": "A", "etiqueta": "LAT", "nombre": "Mati" },
-              { "id": "P2", "equipo": "P", "etiqueta": "POR", "nombre": "David" },
+              { "id": "P1", "equipo": "P", "etiqueta": "POR", "nombre": "David" },
               { "id": "B1", "equipo": "B", "etiqueta": "DFC", "nombre": "Xandru" },
-              { "id": "B2", "equipo": "B", "etiqueta": "MED", "nombre": "Lucas" },
-              { "id": "B3", "equipo": "B", "etiqueta": "MED", "nombre": "Nico" },
+              { "id": "B2", "equipo": "B", "etiqueta": "LAT", "nombre": "Iker" },
+              { "id": "B3", "equipo": "B", "etiqueta": "MED", "nombre": "Lucas" },
               { "id": "B4", "equipo": "B", "etiqueta": "DEL", "nombre": "Izan" },
-              { "id": "B5", "equipo": "B", "etiqueta": "LAT", "nombre": "Iker" },
-              { "id": "B6", "equipo": "B", "etiqueta": "LAT", "nombre": "Chris" }
+              { "id": "B5", "equipo": "B", "etiqueta": "LAT", "nombre": "Chris" }
             ],
             "pasos": [
               {
-                "titulo": "Inicio desde base hacia el mediocentro",
-                "texto": "Bruno (Azul) y Xandru (Rojo) inician en la base de la \"Y\" con pase tenso al mediocentro situado junto a la pica central; Tibi y David actúan de relevo inmediato detrás.",
-                "duracionMs": 2100,
-                "posiciones": {
-                  "P1": [9, 24], "A1": [16, 28], "A2": [27, 20], "A3": [42, 27], "A4": [63, 27], "A5": [84, 13], "A6": [84, 40],
-                  "P2": [9, 70], "B1": [16, 74], "B2": [27, 66], "B3": [42, 73], "B4": [63, 73], "B5": [84, 60], "B6": [84, 87]
-                },
-                "balon": [18, 28],
-                "flechas": [
-                  { "tipo": "pase", "desde": [18, 28], "hasta": [40, 27] },
-                  { "tipo": "pase", "desde": [18, 74], "hasta": [40, 73] }
-                ]
-              },
-              {
-                "titulo": "Desmarque de perfil y control con pierna alejada",
-                "texto": "Ichi y Nico se separan de la pica mostrando perfil abierto y orientan su control con la pierna alejada para dejar el balón listo hacia la banda opuesta.",
-                "duracionMs": 2300,
-                "posiciones": {
-                  "P1": [10, 25], "A1": [18, 28], "A2": [29, 21], "A3": [48, 32], "A4": [64, 24], "A5": [84, 13], "A6": [86, 40],
-                  "P2": [10, 71], "B1": [18, 74], "B2": [29, 67], "B3": [48, 78], "B4": [64, 70], "B5": [84, 60], "B6": [86, 87]
-                },
-                "balon": [48, 32],
-                "flechas": [
-                  { "tipo": "conduccion", "desde": [42, 27], "hasta": [50, 33], "color": "#38BDF8" },
-                  { "tipo": "conduccion", "desde": [42, 73], "hasta": [50, 79], "color": "#38BDF8" }
-                ]
-              },
-              {
-                "titulo": "Pared con apoyo interior para fijar",
-                "texto": "Descarga rápida sobre Gero / Izan y devolución al espacio para acelerar el giro corporal sin perder velocidad.",
-                "duracionMs": 2100,
-                "posiciones": {
-                  "P1": [11, 26], "A1": [22, 28], "A2": [32, 24], "A3": [50, 34], "A4": [61, 26], "A5": [85, 13], "A6": [86, 41],
-                  "P2": [11, 72], "B1": [22, 74], "B2": [32, 70], "B3": [50, 80], "B4": [61, 72], "B5": [85, 60], "B6": [86, 88]
-                },
-                "balon": [60, 27],
-                "flechas": [
-                  { "tipo": "pase", "desde": [60, 27], "hasta": [52, 34], "color": "#FDE047" },
-                  { "tipo": "pase", "desde": [60, 73], "hasta": [52, 80], "color": "#FDE047" }
-                ]
-              },
-              {
-                "titulo": "Cambio de orientación tenso al carrilero opuesto",
-                "texto": "El mediocentro gira hacia la banda contraria y suelta un pase tenso al pie alejado del carrilero (Mati / Chris) pegado a la cal.",
-                "duracionMs": 2400,
-                "posiciones": {
-                  "P1": [12, 27], "A1": [26, 26], "A2": [36, 26], "A3": [53, 33], "A4": [66, 22], "A5": [84, 13], "A6": [86, 41],
-                  "P2": [12, 73], "B1": [26, 72], "B2": [36, 72], "B3": [53, 79], "B4": [66, 68], "B5": [84, 60], "B6": [86, 88]
-                },
-                "balon": [84, 41],
-                "flechas": [
-                  { "tipo": "pase", "desde": [53, 33], "hasta": [83, 41], "color": "#22C55E" },
-                  { "tipo": "pase", "desde": [53, 79], "hasta": [83, 88], "color": "#22C55E" }
-                ]
-              },
-              {
-                "titulo": "Conducción de vuelta y rotación continua",
-                "texto": "El carrilero devuelve a la base con pase firme o conducción rápida y todos avanzan un puesto en la \"Y\" (a los 8 min invertimos hacia la otra banda).",
+                "titulo": "Conducción en zigzag por la fila 1 (ida)",
+                "texto": "Ichi (Azul) y Lucas (Rojo) conducen rápido en zigzag superando la primera fila de conos naranjas mientras sus compañeros esperan activos en ambos extremos.",
                 "duracionMs": 2200,
                 "posiciones": {
-                  "P1": [16, 28], "A1": [29, 20], "A2": [42, 27], "A3": [63, 27], "A4": [84, 13], "A5": [84, 40], "A6": [54, 42],
-                  "P2": [16, 74], "B1": [29, 66], "B2": [42, 73], "B3": [63, 73], "B4": [84, 60], "B5": [84, 87], "B6": [54, 88]
+                  "A1": [14, 17], "A2": [10, 22], "A3": [31, 16], "A4": [84, 21], "A5": [88, 28], "A6": [86, 36],
+                  "P1": [14, 64], "B1": [10, 69], "B2": [86, 83], "B3": [31, 63], "B4": [84, 68], "B5": [88, 75]
                 },
-                "balon": [52, 42],
+                "balon": [33, 16],
                 "flechas": [
-                  { "tipo": "pase", "desde": [54, 42], "hasta": [18, 29], "color": "#FFFFFF" },
-                  { "tipo": "pase", "desde": [54, 88], "hasta": [18, 75], "color": "#FFFFFF" }
+                  { "tipo": "conduccion", "desde": [22, 17], "hasta": [48, 17], "color": "#38BDF8" },
+                  { "tipo": "conduccion", "desde": [22, 64], "hasta": [48, 64], "color": "#F87171" }
+                ]
+              },
+              {
+                "titulo": "Salida y pase a media altura al jugador de enfrente",
+                "texto": "Al salir del último cono naranja, golpeo limpio para enviar un pase tenso a media altura hacia Nico (Azul) e Izan (Rojo).",
+                "duracionMs": 2200,
+                "posiciones": {
+                  "A1": [15, 17], "A2": [10, 22], "A3": [50, 17], "A4": [82, 21], "A5": [88, 28], "A6": [86, 36],
+                  "P1": [15, 64], "B1": [10, 69], "B2": [86, 83], "B3": [50, 64], "B4": [82, 68], "B5": [88, 75]
+                },
+                "balon": [68, 19],
+                "flechas": [
+                  { "tipo": "pase", "desde": [50, 17], "hasta": [81, 21], "color": "#FDE047" },
+                  { "tipo": "pase", "desde": [50, 64], "hasta": [81, 68], "color": "#FDE047" }
+                ]
+              },
+              {
+                "titulo": "Control orientado bajando el balón hacia la fila 2",
+                "texto": "Nico e Izan amortiguan el pase a media altura con control orientado, perfilando ya el cuerpo hacia la entrada de la fila amarilla de conos.",
+                "duracionMs": 2200,
+                "posiciones": {
+                  "A1": [15, 17], "A2": [10, 22], "A3": [64, 14], "A4": [81, 32], "A5": [88, 28], "A6": [86, 36],
+                  "P1": [15, 64], "B1": [10, 69], "B2": [86, 83], "B3": [64, 61], "B4": [81, 79], "B5": [88, 75]
+                },
+                "balon": [79, 34],
+                "flechas": [
+                  { "tipo": "conduccion", "desde": [82, 21], "hasta": [79, 35], "color": "#22C55E" },
+                  { "tipo": "conduccion", "desde": [82, 68], "hasta": [79, 82], "color": "#22C55E" }
+                ]
+              },
+              {
+                "titulo": "Conducción en zigzag por la fila 2 (vuelta)",
+                "texto": "Arrancan el zigzag por los conos amarillos en sentido contrario mientras Ichi y Lucas terminan su cambio de fila al otro extremo.",
+                "duracionMs": 2200,
+                "posiciones": {
+                  "A1": [15, 17], "A2": [10, 22], "A3": [84, 21], "A4": [64, 37], "A5": [88, 28], "A6": [86, 36],
+                  "P1": [15, 64], "B1": [10, 69], "B2": [86, 83], "B3": [84, 68], "B4": [64, 84], "B5": [88, 75]
+                },
+                "balon": [62, 37],
+                "flechas": [
+                  { "tipo": "conduccion", "desde": [76, 37], "hasta": [51, 37], "color": "#38BDF8" },
+                  { "tipo": "conduccion", "desde": [76, 84], "hasta": [51, 84], "color": "#F87171" }
+                ]
+              },
+              {
+                "titulo": "Pase a media altura de vuelta y rotación continua",
+                "texto": "Al salir de la fila amarilla, pase a media altura hacia Bruno y David, quienes controlan orientado para iniciar inmediatamente la siguiente repetición.",
+                "duracionMs": 2200,
+                "posiciones": {
+                  "A1": [17, 26], "A2": [11, 18], "A3": [84, 21], "A4": [49, 36], "A5": [88, 28], "A6": [86, 36],
+                  "P1": [17, 73], "B1": [11, 65], "B2": [86, 83], "B3": [84, 68], "B4": [49, 83], "B5": [88, 75]
+                },
+                "balon": [32, 31],
+                "flechas": [
+                  { "tipo": "pase", "desde": [49, 36], "hasta": [18, 26], "color": "#FDE047" },
+                  { "tipo": "pase", "desde": [49, 83], "hasta": [18, 73], "color": "#FDE047" }
                 ]
               }
             ]
@@ -372,51 +376,51 @@
         },
         {
           "id": "mie-b3",
-          "nombre": "Bloque 3 · Tarea Principal Táctica: Posesión 5vs5 + 2 comodines exteriores + 2 POR",
+          "nombre": "Bloque 3 · Tarea Principal Táctica: Posesión 4vs4 + 2 comodines banda + David (POR) y apoyo fondo",
           "tipo": "Juego de posición",
-          "objetivoTactico": "Progresión POR-MC-POR y giro al comodín opuesto (x2)",
+          "objetivoTactico": "Progresión fondo-MC-fondo y giro al comodín opuesto (x2)",
           "duracionMin": 18,
           "formato_base": "2_equipos",
           "jugadores_previstos": {
-            "por": 2,
-            "jug": 12
+            "por": 1,
+            "jug": 11
           },
           "timer": {
             "series": 3,
             "trabajoSeg": 300,
             "descansoSeg": 90
           },
-          "espacio": "Rectángulo interior 32x24 m + 2 carriles exteriores amarillos pegados a la cal + 2 zonas de fondo para porteros",
-          "repartoJugadores": "5 Azul vs 5 Rojo por dentro + 2 comodines de banda (rotan cada 4-5 min, iniciando Andrés e Iker) + 2 POR en fondos",
+          "espacio": "Rectángulo interior 30x24 m + 2 carriles exteriores amarillos pegados a la cal + 2 zonas de fondo (David POR + apoyo)",
+          "repartoJugadores": "4 Azul vs 4 Rojo por dentro + 2 comodines banda (Iker, Nico) + Abel apoyo fondo + David POR (rotan comodines cada 4-5 min)",
           "equipos": [
             {
-              "nombre": "Azul (Interior · 5)",
+              "nombre": "Azul (Interior · 4)",
               "color": "A",
-              "jugadores": ["Bruno", "Abel", "Ichi", "Gero", "Mati"]
+              "jugadores": ["Bruno", "Ichi", "Gero", "Mati"]
             },
             {
-              "nombre": "Rojo (Interior · 5)",
+              "nombre": "Rojo (Interior · 4)",
               "color": "B",
-              "jugadores": ["Xandru", "Lucas", "Nico", "Izan", "Chris"]
+              "jugadores": ["Xandru", "Lucas", "Izan", "Chris"]
             },
             {
-              "nombre": "Amarillo (Comodines banda · rotan)",
+              "nombre": "Amarillo (Comodines banda + apoyo fondo · 3)",
               "color": "C",
-              "jugadores": ["Andrés", "Iker"]
+              "jugadores": ["Iker", "Nico", "Abel"]
             },
             {
-              "nombre": "Verde (Porteros en fondos · 2)",
+              "nombre": "Verde (Portero fondo izq. · 1)",
               "color": "P",
-              "jugadores": ["Tibi", "David"]
+              "jugadores": ["David"]
             }
           ],
           "visible_jugadores": true,
-          "descripcion_jugador": "Posesión 5 contra 5 dentro con dos compañeros amarillos abiertos en las bandas y los dos porteros en los fondos. 1 punto si conectas de portero a portero pasando por un mediocentro, y ¡punto doble si giras el balón a la banda contraria!",
-          "descripcion": "Posesión orientada de alta densidad (14 jugadores activos sin colas): 5 Azul vs 5 Rojo en zona interior, 2 comodines amarillos fijos en carriles exteriores (arrancando con Andrés e Iker y rotando cada 4-5 min) y Tibi/David en los dos fondos. Puntuación: 1 punto por conectar de POR a POR pasando por un mediocentro interior; punto doble (2 pts) si pasa por mediocentro y gira hacia el comodín de la banda contraria. Presión y reajuste inmediato tras pérdida.",
+          "descripcion_jugador": "Posesión 4 contra 4 por dentro con 2 comodines en las bandas, David en un fondo y un compañero amarillo en el otro. 1 punto por llevar el balón de fondo a fondo pasando por un mediocentro, y ¡punto doble si giras el juego a la banda contraria!",
+          "descripcion": "Posesión orientada adaptada a 1 portero (12 jugadores activos sin colas): 4 Azul vs 4 Rojo en zona interior, 2 comodines amarillos pegados a la cal (arrancando Iker y Nico), Abel como apoyo amarillo en el fondo derecho (reemplazando al segundo portero) y David (POR) en el fondo izquierdo. Los comodines y el apoyo de fondo rotan cada 4-5 min. Puntuación: 1 punto por conectar fondo a fondo (David ↔ Abel) pasando por un mediocentro; punto doble (2 pts) si pasa por MC perfilado y gira hacia el comodín de la banda contraria. Presión inmediata tras pérdida.",
           "consignas": [
             "Comodines siempre pegados a la cal para estirar la presión rival y abrir líneas de pase al MC.",
-            "Conectar POR -> MC -> POR vale 1 punto; pasar por MC y girar al comodín opuesto vale punto doble.",
-            "Presión inmediata tras pérdida de los 3 jugadores más cercanos para evitar el giro rival."
+            "Conectar David -> MC -> apoyo fondo vale 1 punto; pasar por MC y girar al comodín opuesto vale punto doble.",
+            "Presión inmediata tras pérdida de los 3 jugadores más cercanos para impedir el cambio de banda."
           ],
           "pizarra": {
             "terreno": "medio_campo_f11",
@@ -435,7 +439,7 @@
                 "color": "rgba(255, 255, 255, 0.06)",
                 "borde": "rgba(255, 255, 255, 0.78)",
                 "discontinua": true,
-                "etiqueta": "Zona interior 5vs5"
+                "etiqueta": "Zona interior 4vs4"
               },
               {
                 "x": 14,
@@ -472,10 +476,10 @@
                 "y": 28,
                 "w": 12,
                 "h": 44,
-                "color": "rgba(22, 163, 74, 0.18)",
-                "borde": "rgba(74, 222, 128, 0.85)",
+                "color": "rgba(250, 204, 21, 0.14)",
+                "borde": "rgba(250, 204, 21, 0.85)",
                 "discontinua": true,
-                "etiqueta": "POR"
+                "etiqueta": "Apoyo"
               }
             ],
             "material": [
@@ -487,31 +491,29 @@
               { "tipo": "cono", "x": 50, "y": 98, "color": "#F97316" }
             ],
             "jugadores": [
-              { "id": "P1", "equipo": "P", "etiqueta": "POR", "nombre": "Tibi" },
-              { "id": "P2", "equipo": "P", "etiqueta": "POR", "nombre": "David" },
-              { "id": "C1", "equipo": "C", "etiqueta": "LAT", "nombre": "Andrés" },
-              { "id": "C2", "equipo": "C", "etiqueta": "LAT", "nombre": "Iker" },
+              { "id": "P1", "equipo": "P", "etiqueta": "POR", "nombre": "David" },
+              { "id": "C1", "equipo": "C", "etiqueta": "LAT", "nombre": "Iker" },
+              { "id": "C2", "equipo": "C", "etiqueta": "MED", "nombre": "Nico" },
+              { "id": "C3", "equipo": "C", "etiqueta": "DFC", "nombre": "Abel" },
               { "id": "A1", "equipo": "A", "etiqueta": "DFC", "nombre": "Bruno" },
-              { "id": "A2", "equipo": "A", "etiqueta": "DFC", "nombre": "Abel" },
-              { "id": "A3", "equipo": "A", "etiqueta": "MED", "nombre": "Ichi" },
-              { "id": "A4", "equipo": "A", "etiqueta": "DEL", "nombre": "Gero" },
-              { "id": "A5", "equipo": "A", "etiqueta": "LAT", "nombre": "Mati" },
+              { "id": "A2", "equipo": "A", "etiqueta": "MED", "nombre": "Ichi" },
+              { "id": "A3", "equipo": "A", "etiqueta": "DEL", "nombre": "Gero" },
+              { "id": "A4", "equipo": "A", "etiqueta": "LAT", "nombre": "Mati" },
               { "id": "B1", "equipo": "B", "etiqueta": "DFC", "nombre": "Xandru" },
               { "id": "B2", "equipo": "B", "etiqueta": "MED", "nombre": "Lucas" },
-              { "id": "B3", "equipo": "B", "etiqueta": "MED", "nombre": "Nico" },
-              { "id": "B4", "equipo": "B", "etiqueta": "DEL", "nombre": "Izan" },
-              { "id": "B5", "equipo": "B", "etiqueta": "LAT", "nombre": "Chris" }
+              { "id": "B3", "equipo": "B", "etiqueta": "DEL", "nombre": "Izan" },
+              { "id": "B4", "equipo": "B", "etiqueta": "LAT", "nombre": "Chris" }
             ],
             "pasos": [
               {
-                "titulo": "Inicio desde fondo hacia comodín de banda",
-                "texto": "Tibi juega con Andrés pegado a la cal superior para atraer al bloque rojo hacia un lado mientras Iker mantiene la amplitud máxima abajo.",
+                "titulo": "Inicio desde David hacia comodín de banda",
+                "texto": "David (POR) juega con Iker pegado a la cal superior para atraer a Rojo hacia ese lado mientras Nico mantiene la amplitud máxima abajo.",
                 "duracionMs": 2200,
                 "posiciones": {
-                  "P1": [8, 48], "P2": [92, 50],
+                  "P1": [8, 48], "C3": [92, 50],
                   "C1": [36, 9], "C2": [52, 91],
-                  "A1": [26, 36], "A2": [28, 62], "A3": [48, 46], "A4": [70, 42], "A5": [60, 68],
-                  "B1": [74, 54], "B2": [46, 32], "B3": [52, 58], "B4": [34, 42], "B5": [62, 34]
+                  "A1": [26, 52], "A2": [48, 46], "A3": [70, 42], "A4": [60, 68],
+                  "B1": [74, 54], "B2": [48, 32], "B3": [34, 42], "B4": [60, 60]
                 },
                 "balon": [10, 46],
                 "flechas": [
@@ -521,13 +523,13 @@
               },
               {
                 "titulo": "Descarga interior al MC perfilado",
-                "texto": "Andrés conecta rápido dentro con Ichi, que recibe perfilado entre Lucas y Nico viendo ya la banda inferior libre.",
+                "texto": "Iker conecta rápido dentro con Ichi, que recibe perfilado entre Lucas y Chris viendo ya el carril inferior totalmente libre.",
                 "duracionMs": 2200,
                 "posiciones": {
-                  "P1": [9, 50], "P2": [92, 50],
+                  "P1": [9, 50], "C3": [92, 50],
                   "C1": [44, 9], "C2": [58, 91],
-                  "A1": [30, 32], "A2": [32, 60], "A3": [46, 44], "A4": [72, 46], "A5": [62, 66],
-                  "B1": [76, 52], "B2": [44, 24], "B3": [54, 52], "B4": [38, 36], "B5": [60, 30]
+                  "A1": [30, 50], "A2": [46, 44], "A3": [72, 46], "A4": [62, 66],
+                  "B1": [76, 52], "B2": [46, 24], "B3": [38, 36], "B4": [58, 56]
                 },
                 "balon": [46, 44],
                 "flechas": [
@@ -537,13 +539,13 @@
               },
               {
                 "titulo": "Giro a banda contraria (¡punto doble!)",
-                "texto": "Ichi gira el juego al comodín opuesto (Iker) en el carril inferior libre: pasar por MC y cambiar de banda suma punto doble.",
+                "texto": "Ichi gira el juego al comodín opuesto (Nico) en el carril inferior: pasar por MC y cambiar de banda suma punto doble.",
                 "duracionMs": 2300,
                 "posiciones": {
-                  "P1": [10, 50], "P2": [92, 54],
+                  "P1": [10, 50], "C3": [92, 54],
                   "C1": [50, 9], "C2": [60, 91],
-                  "A1": [34, 36], "A2": [38, 66], "A3": [50, 48], "A4": [76, 50], "A5": [68, 70],
-                  "B1": [78, 58], "B2": [48, 32], "B3": [58, 60], "B4": [42, 42], "B5": [66, 38]
+                  "A1": [34, 52], "A2": [50, 48], "A3": [76, 50], "A4": [68, 70],
+                  "B1": [78, 58], "B2": [50, 32], "B3": [42, 42], "B4": [62, 64]
                 },
                 "balon": [60, 89],
                 "flechas": [
@@ -552,14 +554,14 @@
                 ]
               },
               {
-                "titulo": "Conexión con el portero de fondo",
-                "texto": "Iker conecta con David para cerrar la secuencia POR -> MC -> comodín opuesto -> POR (3 puntos en la jugada completa).",
+                "titulo": "Conexión con el apoyo del fondo opuesto",
+                "texto": "Nico juega con Abel en la zona de fondo derecha para cerrar el objetivo completo: David -> MC -> comodín opuesto -> apoyo fondo.",
                 "duracionMs": 2100,
                 "posiciones": {
-                  "P1": [10, 50], "P2": [91, 56],
+                  "P1": [10, 50], "C3": [91, 56],
                   "C1": [56, 9], "C2": [68, 91],
-                  "A1": [38, 38], "A2": [42, 64], "A3": [54, 48], "A4": [78, 48], "A5": [74, 72],
-                  "B1": [80, 62], "B2": [52, 36], "B3": [62, 62], "B4": [46, 46], "B5": [68, 42]
+                  "A1": [38, 50], "A2": [54, 48], "A3": [78, 48], "A4": [74, 72],
+                  "B1": [80, 62], "B2": [54, 36], "B3": [46, 46], "B4": [66, 62]
                 },
                 "balon": [90, 56],
                 "flechas": [
@@ -569,19 +571,19 @@
               },
               {
                 "titulo": "Presión inmediata tras pérdida",
-                "texto": "Al cambiar la posesión a Rojo, Azul activa presión inmediata en los 3 jugadores más cercanos para cerrar el pasillo central y evitar el giro.",
+                "texto": "Al cambiar la posesión a Rojo, los 3 jugadores azules más cercanos cierran inmediatamente el pasillo central para frenar el giro.",
                 "duracionMs": 2200,
                 "posiciones": {
-                  "P1": [9, 50], "P2": [92, 52],
+                  "P1": [9, 50], "C3": [92, 52],
                   "C1": [52, 9], "C2": [62, 91],
-                  "A1": [44, 40], "A2": [48, 60], "A3": [62, 50], "A4": [76, 56], "A5": [70, 68],
-                  "B1": [74, 60], "B2": [56, 38], "B3": [60, 54], "B4": [46, 48], "B5": [66, 34]
+                  "A1": [44, 48], "A2": [60, 50], "A3": [76, 56], "A4": [70, 68],
+                  "B1": [74, 60], "B2": [58, 38], "B3": [46, 48], "B4": [64, 58]
                 },
                 "balon": [73, 60],
                 "flechas": [
                   { "tipo": "carrera", "desde": [76, 56], "hasta": [74, 60], "color": "#38BDF8" },
                   { "tipo": "carrera", "desde": [70, 68], "hasta": [73, 62], "color": "#38BDF8" },
-                  { "tipo": "carrera", "desde": [62, 50], "hasta": [60, 54], "color": "#38BDF8" }
+                  { "tipo": "carrera", "desde": [60, 50], "hasta": [62, 56], "color": "#38BDF8" }
                 ]
               }
             ]
@@ -589,40 +591,50 @@
         },
         {
           "id": "mie-b4",
-          "nombre": "Bloque 4 · Juego Real Condicionado 7vs7 (1-3-2-1, carriles y retorno <6 s)",
+          "nombre": "Bloque 4 · Juego Real Condicionado 5vs5 + comodín MC + David (1 POR vs 2 mini-porterías)",
           "tipo": "Juego condicionado",
-          "objetivoTactico": "Transferencia 1-3-2-1: giro al carril x2 y retorno <6 s",
+          "objetivoTactico": "Transferencia 3-2-1: giro al carril x2 y retorno <6 s",
           "duracionMin": 20,
           "formato_base": "2_equipos",
           "jugadores_previstos": {
-            "por": 2,
-            "jug": 12
+            "por": 1,
+            "jug": 11
           },
           "timer": {
             "series": 2,
             "trabajoSeg": 540,
             "descansoSeg": 120
           },
-          "espacio": "Medio campo F11 con portería fija + portería supletoria F11, carriles laterales marcados y línea media",
-          "repartoJugadores": "7 Azul (1-3-2-1) vs 7 Rojo (1-3-2-1) · 2 POR + 12 JUG",
+          "espacio": "Medio campo F11 con portería fija (David) vs 2 mini-porterías en bandas opuestas, carriles laterales y línea media",
+          "repartoJugadores": "5 Azul vs 5 Rojo + Lucas comodín MC + David POR fijo (cambio de campo a los 10 min)",
           "equipos": [
             {
-              "nombre": "Azul (1-3-2-1 · 7)",
+              "nombre": "Azul (5 · estructura 3-2-1 con comodín)",
               "color": "A",
-              "jugadores": ["Tibi", "Bruno", "Abel", "Andrés", "Ichi", "Gero", "Mati"]
+              "jugadores": ["Bruno", "Iker", "Mati", "Ichi", "Gero"]
             },
             {
-              "nombre": "Rojo (1-3-2-1 · 7)",
+              "nombre": "Rojo (5 · estructura 3-2-1 con comodín)",
               "color": "B",
-              "jugadores": ["David", "Xandru", "Iker", "Lucas", "Nico", "Izan", "Chris"]
+              "jugadores": ["Xandru", "Abel", "Chris", "Nico", "Izan"]
+            },
+            {
+              "nombre": "Amarillo (Comodín MC · 1)",
+              "color": "C",
+              "jugadores": ["Lucas"]
+            },
+            {
+              "nombre": "Verde (Portero fijo · 1)",
+              "color": "P",
+              "jugadores": ["David"]
             }
           ],
           "visible_jugadores": true,
-          "descripcion_jugador": "Partido 7 contra 7 en 1-3-2-1 con carriles marcados en las bandas. Gol doble si nace de un cambio de orientación desde el centro al carril contrario. ¡Ojo! Si perdemos el balón y un carrilero no vuelve a su campo en menos de 6 segundos, el gol rival también vale doble.",
-          "descripcion": "Juego real condicionado 7vs7 (6+POR vs 6+POR) en medio campo ancho con carriles laterales y línea media de retorno. Ambos equipos se ordenan en 1-3-2-1 (Azul: Tibi POR, Bruno DFC, Andrés/Mati LAT, Ichi/Abel MED, Gero DEL · Rojo: David POR, Xandru DFC, Iker/Chris LAT, Lucas/Nico MED, Izan DEL) para reproducir distancias y roles del 1-5-2-1-2. Reglas: gol doble si nace de un giro desde el centro al carril contrario; gol rival doble si un carrilero no repliega a su campo defensivo en menos de 6 segundos tras pérdida.",
+          "descripcion_jugador": "Partido 5 contra 5 con Lucas de comodín en el medio para formar el doble mediocentro y David en la portería grande frente a 2 mini-porterías (cambiamos de lado a los 10 min). Gol doble si nace de un giro al carril contrario, y ¡si un carrilero no vuelve en menos de 6 segundos tras pérdida, el gol rival también vale doble!",
+          "descripcion": "Juego real condicionado adaptado a 1 portero (12 jugadores): 5 Azul vs 5 Rojo + Lucas como comodín amarillo MC (siempre con el poseedor para formar la estructura 3-2-1). David (POR) defiende la portería grande fija (x=0) frente a 2 mini-porterías abiertas en el fondo derecho (x=100) para el ataque del equipo contrario. Cambio de orientación de ataque a los 10 min. Reglas: gol doble si nace de un giro desde el centro al carril contrario; si un carrilero no repliega a su campo defensivo en menos de 6 segundos tras pérdida, el gol rival también vale doble.",
           "consignas": [
-            "Amplitud máxima de los dos carrileros y línea de pase abierta con los dos mediocentros.",
-            "Girar rápido desde el carril central hacia la banda opuesta para buscar el gol doble.",
+            "Amplitud máxima de los dos carrileros y línea de pase abierta con el doble mediocentro (MC + Lucas comodín).",
+            "Girar rápido desde la zona central hacia la banda opuesta para buscar el gol doble.",
             "Tras pérdida, sprint inmediato (<6 s) de ambos carrileros para cruzar la línea media y defender."
           ],
           "pizarra": {
@@ -673,48 +685,49 @@
               }
             ],
             "material": [
-              { "tipo": "porteria", "x": 100, "y": 50, "rotacion": 90, "supletoria": true },
+              { "tipo": "mini_porteria", "x": 100, "y": 22, "rotacion": 90 },
+              { "tipo": "mini_porteria", "x": 100, "y": 78, "rotacion": 90 },
               { "tipo": "cono", "x": 50, "y": 17, "color": "#FACC15" },
               { "tipo": "cono", "x": 50, "y": 83, "color": "#FACC15" }
             ],
             "jugadores": [
-              { "id": "P1", "equipo": "P", "etiqueta": "POR", "nombre": "Tibi" },
+              { "id": "P1", "equipo": "P", "etiqueta": "POR", "nombre": "David" },
+              { "id": "C1", "equipo": "C", "etiqueta": "MED", "nombre": "Lucas" },
               { "id": "A1", "equipo": "A", "etiqueta": "DFC", "nombre": "Bruno" },
-              { "id": "A2", "equipo": "A", "etiqueta": "LAT", "nombre": "Andrés" },
+              { "id": "A2", "equipo": "A", "etiqueta": "LAT", "nombre": "Iker" },
               { "id": "A3", "equipo": "A", "etiqueta": "LAT", "nombre": "Mati" },
               { "id": "A4", "equipo": "A", "etiqueta": "MED", "nombre": "Ichi" },
-              { "id": "A5", "equipo": "A", "etiqueta": "MED", "nombre": "Abel" },
-              { "id": "A6", "equipo": "A", "etiqueta": "DEL", "nombre": "Gero" },
-              { "id": "P2", "equipo": "P", "etiqueta": "POR", "nombre": "David" },
+              { "id": "A5", "equipo": "A", "etiqueta": "DEL", "nombre": "Gero" },
               { "id": "B1", "equipo": "B", "etiqueta": "DFC", "nombre": "Xandru" },
-              { "id": "B2", "equipo": "B", "etiqueta": "LAT", "nombre": "Iker" },
+              { "id": "B2", "equipo": "B", "etiqueta": "LAT", "nombre": "Abel" },
               { "id": "B3", "equipo": "B", "etiqueta": "LAT", "nombre": "Chris" },
-              { "id": "B4", "equipo": "B", "etiqueta": "MED", "nombre": "Lucas" },
-              { "id": "B5", "equipo": "B", "etiqueta": "MED", "nombre": "Nico" },
-              { "id": "B6", "equipo": "B", "etiqueta": "DEL", "nombre": "Izan" }
+              { "id": "B4", "equipo": "B", "etiqueta": "MED", "nombre": "Nico" },
+              { "id": "B5", "equipo": "B", "etiqueta": "DEL", "nombre": "Izan" }
             ],
             "pasos": [
               {
-                "titulo": "Estructura 1-3-2-1 y salida por carril superior",
-                "texto": "Azul se abre en 1-3-2-1 con Bruno central, Andrés y Mati en carriles exteriores, Ichi y Abel en medio y Gero fijando arriba. Inicio sobre Andrés.",
+                "titulo": "Salida 3-2-1 con comodín hacia carril superior",
+                "texto": "Con David en portería fija y 2 mini-porterías en el fondo rival, Azul sale apoyado en Lucas (comodín MC) e Ichi hacia el carril de Iker.",
                 "duracionMs": 2200,
                 "posiciones": {
-                  "P1": [8, 50], "A1": [22, 50], "A2": [38, 10], "A3": [40, 90], "A4": [44, 38], "A5": [44, 62], "A6": [66, 48],
-                  "P2": [92, 50], "B1": [78, 50], "B2": [66, 16], "B3": [66, 84], "B4": [58, 36], "B5": [58, 60], "B6": [36, 46]
+                  "P1": [8, 50], "C1": [44, 62],
+                  "A1": [22, 50], "A2": [38, 10], "A3": [40, 90], "A4": [44, 38], "A5": [66, 48],
+                  "B1": [80, 50], "B2": [70, 18], "B3": [70, 82], "B4": [58, 42], "B5": [36, 46]
                 },
                 "balon": [38, 12],
                 "flechas": [
                   { "tipo": "pase", "desde": [22, 50], "hasta": [38, 12] },
-                  { "tipo": "pase", "desde": [38, 12], "hasta": [46, 36] }
+                  { "tipo": "pase", "desde": [38, 12], "hasta": [45, 37] }
                 ]
               },
               {
-                "titulo": "Giro por MC perfilado desde el centro",
-                "texto": "Andrés descarga a Ichi en zona central; con apoyo de Abel, giran rápido hacia el carril inferior libre para activar el gol doble.",
+                "titulo": "Giro por doble MC (Ichi + Lucas comodín)",
+                "texto": "Iker descarga a Ichi; rápida conexión con Lucas en el centro para girar el juego hacia el carril inferior libre de Mati.",
                 "duracionMs": 2200,
                 "posiciones": {
-                  "P1": [10, 50], "A1": [26, 48], "A2": [48, 10], "A3": [54, 90], "A4": [47, 36], "A5": [50, 62], "A6": [72, 46],
-                  "P2": [92, 50], "B1": [78, 48], "B2": [64, 15], "B3": [68, 80], "B4": [56, 32], "B5": [58, 54], "B6": [40, 42]
+                  "P1": [10, 50], "C1": [50, 62],
+                  "A1": [26, 48], "A2": [48, 10], "A3": [54, 90], "A4": [47, 36], "A5": [72, 46],
+                  "B1": [80, 48], "B2": [68, 16], "B3": [72, 78], "B4": [58, 38], "B5": [40, 42]
                 },
                 "balon": [50, 62],
                 "flechas": [
@@ -723,26 +736,28 @@
                 ]
               },
               {
-                "titulo": "Ataque por carril opuesto (opción gol doble)",
-                "texto": "Mati recibe con ventaja en el carril inferior, progresa hacia línea de fondo y busca el centro atrás a Gero o Abel.",
+                "titulo": "Ataque a mini-portería tras giro (gol doble)",
+                "texto": "Mati progresa por el carril opuesto con ventaja para finalizar en la mini-portería inferior (o asistir a Gero) buscando gol doble.",
                 "duracionMs": 2200,
                 "posiciones": {
-                  "P1": [12, 50], "A1": [34, 52], "A2": [64, 12], "A3": [74, 88], "A4": [58, 40], "A5": [68, 58], "A6": [84, 44],
-                  "P2": [93, 52], "B1": [82, 50], "B2": [72, 22], "B3": [78, 82], "B4": [66, 44], "B5": [70, 62], "B6": [48, 48]
+                  "P1": [12, 50], "C1": [66, 58],
+                  "A1": [34, 52], "A2": [64, 12], "A3": [78, 86], "A4": [58, 40], "A5": [84, 50],
+                  "B1": [84, 52], "B2": [76, 22], "B3": [84, 80], "B4": [68, 46], "B5": [48, 48]
                 },
-                "balon": [74, 86],
+                "balon": [78, 84],
                 "flechas": [
-                  { "tipo": "pase", "desde": [74, 86], "hasta": [83, 46], "color": "#22C55E" },
-                  { "tipo": "carrera", "desde": [68, 58], "hasta": [80, 56] }
+                  { "tipo": "pase", "desde": [78, 84], "hasta": [99, 78], "color": "#22C55E" },
+                  { "tipo": "carrera", "desde": [84, 50], "hasta": [92, 68] }
                 ]
               },
               {
                 "titulo": "Pérdida en campo rival con carrileros altos",
-                "texto": "Xandru intercepta el pase final y juega rápido con Izan; Andrés y Mati están altos y deben activar el retorno defensivo en menos de 6 s.",
+                "texto": "Rojo intercepta y lanza transición rápida con Izan hacia la portería de David; Iker y Mati deben esprintar de vuelta en menos de 6 s.",
                 "duracionMs": 2200,
                 "posiciones": {
-                  "P1": [14, 50], "A1": [36, 52], "A2": [66, 12], "A3": [76, 86], "A4": [58, 40], "A5": [66, 58], "A6": [82, 42],
-                  "P2": [93, 50], "B1": [82, 46], "B2": [68, 22], "B3": [72, 82], "B4": [62, 40], "B5": [64, 62], "B6": [50, 48]
+                  "P1": [10, 50], "C1": [60, 52],
+                  "A1": [36, 52], "A2": [66, 12], "A3": [76, 86], "A4": [58, 40], "A5": [82, 42],
+                  "B1": [82, 46], "B2": [68, 22], "B3": [72, 82], "B4": [62, 46], "B5": [50, 48]
                 },
                 "balon": [50, 48],
                 "flechas": [
@@ -753,11 +768,12 @@
               },
               {
                 "titulo": "Sprint de retorno (<6 s) recomponiendo la línea de 3",
-                "texto": "Andrés y Mati esprintan cruzando la línea media antes de 6 segundos para escoltar a Bruno mientras Ichi y Abel cierran el pasillo interior.",
+                "texto": "Iker y Mati cruzan la línea media antes de 6 segundos para escoltar a Bruno mientras Ichi cierra el pasillo central junto a David.",
                 "duracionMs": 2300,
                 "posiciones": {
-                  "P1": [12, 50], "A1": [24, 50], "A2": [34, 18], "A3": [34, 82], "A4": [42, 40], "A5": [42, 60], "A6": [62, 46],
-                  "P2": [90, 50], "B1": [68, 50], "B2": [48, 16], "B3": [48, 84], "B4": [46, 36], "B5": [46, 64], "B6": [32, 48]
+                  "P1": [8, 50], "C1": [46, 58],
+                  "A1": [24, 50], "A2": [34, 18], "A3": [34, 82], "A4": [42, 40], "A5": [62, 46],
+                  "B1": [68, 50], "B2": [48, 16], "B3": [48, 84], "B4": [44, 38], "B5": [32, 48]
                 },
                 "balon": [32, 48],
                 "flechas": [
@@ -766,12 +782,13 @@
                 ]
               },
               {
-                "titulo": "Bloque azul compacto evitando el gol doble",
-                "texto": "Con ambos carrileros ya en campo propio (<6 s), Azul mantiene la línea de 3 y los 2 MC por delante obligando a Rojo a atacar en juego posicional.",
+                "titulo": "Bloque compacto evitando el gol doble",
+                "texto": "Con ambos carrileros ya en campo propio (<6 s), Azul mantiene la línea de 3 y David protegido obligando a Rojo a atacar en posicional.",
                 "duracionMs": 2200,
                 "posiciones": {
-                  "P1": [10, 50], "A1": [22, 50], "A2": [25, 24], "A3": [25, 76], "A4": [35, 38], "A5": [35, 62], "A6": [54, 48],
-                  "P2": [90, 50], "B1": [64, 50], "B2": [44, 14], "B3": [44, 86], "B4": [42, 34], "B5": [42, 66], "B6": [29, 50]
+                  "P1": [7, 50], "C1": [42, 62],
+                  "A1": [22, 50], "A2": [25, 24], "A3": [25, 76], "A4": [35, 40], "A5": [54, 48],
+                  "B1": [64, 50], "B2": [44, 14], "B3": [44, 86], "B4": [42, 34], "B5": [29, 50]
                 },
                 "balon": [42, 34],
                 "flechas": [
@@ -783,14 +800,14 @@
         },
         {
           "id": "mie-b5",
-          "nombre": "Bloque 5 · Cierre lúdico navideño: Centros + remate y Reto del Larguero",
+          "nombre": "Bloque 5 · Cierre lúdico navideño (1 POR): Centros + remate y Reto del Larguero",
           "tipo": "Cierre lúdico",
           "objetivoTactico": "Centros de carrileros, remate al primer toque y precisión",
           "duracionMin": 9,
           "formato_base": "sin_balon",
           "jugadores_previstos": {
-            "por": 2,
-            "jug": 12
+            "por": 1,
+            "jug": 11
           },
           "timer": {
             "series": 1,
@@ -798,26 +815,26 @@
             "descansoSeg": 240
           },
           "espacio": "Área grande y frontal de la portería fija F11 (con conos en bandas de centro)",
-          "repartoJugadores": "Azul (7) vs Rojo (7) · 5 min centros y remate al primer toque + 4 min Reto del Larguero",
+          "repartoJugadores": "Azul (6) vs Rojo (6) · David POR único bajo palos en centros + participa con Rojo en el Reto del Larguero",
           "equipos": [
             {
-              "nombre": "Azul (Reto Navidad · 7)",
+              "nombre": "Azul (Reto Navidad · 6)",
               "color": "A",
-              "jugadores": ["Tibi", "Bruno", "Abel", "Andrés", "Ichi", "Gero", "Mati"]
+              "jugadores": ["Bruno", "Abel", "Ichi", "Nico", "Gero", "Mati"]
             },
             {
-              "nombre": "Rojo (Reto Navidad · 7)",
+              "nombre": "Rojo (Reto Navidad · 6)",
               "color": "B",
-              "jugadores": ["David", "Xandru", "Iker", "Lucas", "Nico", "Izan", "Chris"]
+              "jugadores": ["David", "Xandru", "Iker", "Lucas", "Izan", "Chris"]
             }
           ],
           "visible_jugadores": true,
-          "descripcion_jugador": "¡Despedida navideña por equipos! Primero 5 minutos de centros desde las bandas y remate al primer toque frente a Tibi y David. Para acabar, 4 minutos de Reto del Larguero desde la frontal del área: ¡gana el equipo que dé más veces!",
-          "descripcion": "Competición final navideña Azul vs Rojo (9 min totales). Parte 1 (5 min): centros alternos desde ambas bandas por los carrileros y remate al primer toque con Tibi y David rotando en portería (1 punto por gol al primer toque, +1 extra si es sin bote). Parte 2 (4 min): Reto del Larguero desde la frontal del área (1 disparo por jugador, rotación ágil). Cierre y felicitación de Navidad.",
+          "descripcion_jugador": "¡Despedida navideña por equipos! Primero 5 minutos de centros desde las bandas y remate al primer toque frente a David en portería. Para acabar, 4 minutos de Reto del Larguero desde la frontal del área: ¡todos tiran y gana el equipo con más largueros!",
+          "descripcion": "Competición final navideña adaptada a 1 portero (9 min totales). Parte 1 (5 min): centros alternos desde ambas bandas por los carrileros y remate al primer toque frente a David bajo palos (1 punto por gol al primer toque, +1 extra si es sin bote; descanso breve a mitad si lo necesita). Parte 2 (4 min): Reto del Larguero desde la frontal del área (disparan los 12 jugadores, incluido David con Rojo). Cierre y felicitación de Navidad.",
           "consignas": [
             "Centros tensos al punto de penalti y primer palo; llegada decidida y remate al primer toque.",
-            "Ritmo ágil de rotación en bandas y frontal para mantener el ambiente competitivo hasta el final.",
-            "Reto del Larguero desde la frontal: golpeo limpio con empeine y celebración de cierre del año."
+            "Ritmo ágil de rotación en bandas y frontal para mantener el ambiente competitivo sin pausas largas.",
+            "Reto del Larguero desde la frontal: golpeo limpio con empeine y cierre festivo del año."
           ],
           "pizarra": {
             "terreno": "area",
@@ -867,30 +884,28 @@
               { "tipo": "cono", "x": 60, "y": 64, "color": "#FACC15" }
             ],
             "jugadores": [
-              { "id": "P1", "equipo": "P", "etiqueta": "POR", "nombre": "Tibi" },
-              { "id": "P2", "equipo": "P", "etiqueta": "POR", "nombre": "David" },
+              { "id": "P1", "equipo": "P", "etiqueta": "POR", "nombre": "David" },
               { "id": "A1", "equipo": "A", "etiqueta": "DFC", "nombre": "Bruno" },
               { "id": "A2", "equipo": "A", "etiqueta": "DFC", "nombre": "Abel" },
-              { "id": "A3", "equipo": "A", "etiqueta": "LAT", "nombre": "Andrés" },
-              { "id": "A4", "equipo": "A", "etiqueta": "MED", "nombre": "Ichi" },
+              { "id": "A3", "equipo": "A", "etiqueta": "MED", "nombre": "Ichi" },
+              { "id": "A4", "equipo": "A", "etiqueta": "MED", "nombre": "Nico" },
               { "id": "A5", "equipo": "A", "etiqueta": "DEL", "nombre": "Gero" },
               { "id": "A6", "equipo": "A", "etiqueta": "LAT", "nombre": "Mati" },
               { "id": "B1", "equipo": "B", "etiqueta": "DFC", "nombre": "Xandru" },
               { "id": "B2", "equipo": "B", "etiqueta": "LAT", "nombre": "Iker" },
               { "id": "B3", "equipo": "B", "etiqueta": "MED", "nombre": "Lucas" },
-              { "id": "B4", "equipo": "B", "etiqueta": "MED", "nombre": "Nico" },
-              { "id": "B5", "equipo": "B", "etiqueta": "DEL", "nombre": "Izan" },
-              { "id": "B6", "equipo": "B", "etiqueta": "LAT", "nombre": "Chris" }
+              { "id": "B4", "equipo": "B", "etiqueta": "DEL", "nombre": "Izan" },
+              { "id": "B5", "equipo": "B", "etiqueta": "LAT", "nombre": "Chris" }
             ],
             "pasos": [
               {
-                "titulo": "Centro desde banda derecha (Andrés / Azul)",
-                "texto": "Andrés pone el centro desde el carril superior mientras Gero e Ichi atacan primer y segundo palo frente a Tibi.",
+                "titulo": "Centro desde banda derecha (Mati / Azul)",
+                "texto": "Mati pone el centro desde el carril superior mientras Gero e Ichi atacan primer y segundo palo frente a David.",
                 "duracionMs": 2200,
                 "posiciones": {
-                  "P1": [6, 48], "P2": [8, 62],
-                  "A1": [74, 24], "A2": [78, 34], "A3": [22, 10], "A4": [48, 38], "A5": [46, 56], "A6": [34, 12],
-                  "B1": [74, 76], "B2": [22, 90], "B3": [64, 62], "B4": [78, 66], "B5": [60, 48], "B6": [34, 88]
+                  "P1": [6, 50],
+                  "A1": [74, 24], "A2": [78, 34], "A3": [48, 38], "A4": [68, 30], "A5": [46, 56], "A6": [22, 10],
+                  "B1": [74, 76], "B2": [22, 90], "B3": [64, 62], "B4": [60, 48], "B5": [34, 88]
                 },
                 "balon": [22, 12],
                 "flechas": [
@@ -900,13 +915,13 @@
                 ]
               },
               {
-                "titulo": "Remate al primer toque en el área",
-                "texto": "Gero finaliza al primer toque buscando palo contrario; enseguida arranca la siguiente acción desde la banda opuesta.",
+                "titulo": "Remate al primer toque frente a David",
+                "texto": "Gero finaliza al primer toque buscando el palo contrario mientras David defiende la portería grande.",
                 "duracionMs": 2100,
                 "posiciones": {
-                  "P1": [6, 50], "P2": [9, 64],
-                  "A1": [74, 24], "A2": [78, 34], "A3": [34, 14], "A4": [33, 42], "A5": [34, 55], "A6": [22, 10],
-                  "B1": [74, 76], "B2": [22, 90], "B3": [64, 62], "B4": [78, 66], "B5": [50, 52], "B6": [34, 88]
+                  "P1": [6, 50],
+                  "A1": [74, 24], "A2": [78, 34], "A3": [33, 42], "A4": [68, 30], "A5": [34, 55], "A6": [34, 14],
+                  "B1": [74, 76], "B2": [22, 90], "B3": [64, 62], "B4": [50, 52], "B5": [34, 88]
                 },
                 "balon": [33, 43],
                 "flechas": [
@@ -915,12 +930,12 @@
               },
               {
                 "titulo": "Centro desde banda izquierda (Iker / Rojo)",
-                "texto": "David ocupa portería y Tibi descansa a un lado; Iker centra desde el carril inferior para el remate al primer toque de Izan o Lucas.",
+                "texto": "Iker centra desde el carril inferior para el remate al primer toque de Izan o Lucas frente a David.",
                 "duracionMs": 2200,
                 "posiciones": {
-                  "P1": [8, 36], "P2": [6, 52],
-                  "A1": [74, 24], "A2": [78, 34], "A3": [68, 28], "A4": [72, 40], "A5": [64, 34], "A6": [26, 10],
-                  "B1": [74, 76], "B2": [22, 90], "B3": [42, 42], "B4": [78, 66], "B5": [42, 58], "B6": [34, 88]
+                  "P1": [6, 50],
+                  "A1": [74, 24], "A2": [78, 34], "A3": [72, 40], "A4": [68, 30], "A5": [64, 34], "A6": [26, 10],
+                  "B1": [74, 76], "B2": [22, 90], "B3": [42, 42], "B4": [42, 58], "B5": [34, 88]
                 },
                 "balon": [22, 88],
                 "flechas": [
@@ -930,12 +945,12 @@
               },
               {
                 "titulo": "Reto del Larguero desde la frontal (4 min)",
-                "texto": "Ambos equipos forman en la frontal del área para la tanda final del Reto del Larguero (1 punto por cada impacto en el travesaño).",
+                "texto": "Ambos equipos forman en la frontal del área para la tanda final del Reto del Larguero (disparan los 12 jugadores, incluido David con Rojo).",
                 "duracionMs": 2400,
                 "posiciones": {
-                  "P1": [6, 46], "P2": [6, 54],
+                  "P1": [60, 66],
                   "A1": [70, 32], "A2": [76, 34], "A3": [64, 36], "A4": [82, 32], "A5": [86, 36], "A6": [60, 36],
-                  "B1": [70, 68], "B2": [76, 66], "B3": [64, 64], "B4": [82, 68], "B5": [86, 64], "B6": [60, 64]
+                  "B1": [70, 68], "B2": [76, 66], "B3": [64, 64], "B4": [82, 68], "B5": [86, 64]
                 },
                 "balon": [58, 36],
                 "flechas": [
