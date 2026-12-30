@@ -1,3 +1,83 @@
 {
-  "sesiones": []
+    "sesiones":  [
+                     {
+                         "microcicloId":  "2026-S52",
+                         "fecha":  "2026-12-23",
+                         "dia":  "Miércoles",
+                         "objetivoDia":  "Ritmo alto, transiciones amplias, retorno defensivo de carrileros (\u003c6 s) y córners defensivos",
+                         "tareas":  [
+                                        {
+                                            "nombre":  "Bloque 1 · Activación: Posesión 6v6 + 2 carrileros comodines + David (cambio de banda)",
+                                            "objetivoTactico":  "Amplitud, cambio de banda y reacción tras pérdida",
+                                            "tipo":  "Activación",
+                                            "espacio":  "Rectángulo central 36x26 m orientado a portería fija F11 (David) + 2 carriles exteriores amarillos",
+                                            "duracionMin":  10
+                                        },
+                                        {
+                                            "nombre":  "Bloque 2 · Tarea Principal: Oleadas de transición 3v5 → 5+POR vs 5 (carrileros alternos \u003c6 s)",
+                                            "objetivoTactico":  "Temporización de 3 centrales y retorno alterno de carrileros (\u003c6 s)",
+                                            "tipo":  "Oleadas / Transiciones",
+                                            "espacio":  "Medio campo F11 con portería fija (David), línea de 5 (x=30), salidas de carrileros en bandas y zona de espera activa en medio campo",
+                                            "duracionMin":  20
+                                        },
+                                        {
+                                            "nombre":  "Bloque 3 · Juego Real Condicionado 7vs6 + 2 comodines (Lucas y Nico · ritmo de partido)",
+                                            "objetivoTactico":  "Transferencia 1-5-2-1: superioridad interior, amplitud y retorno",
+                                            "tipo":  "Juego condicionado",
+                                            "espacio":  "Medio campo F11 con portería fija (David) + 2 mini-porterías en banda contraria y carriles laterales marcados",
+                                            "duracionMin":  20
+                                        },
+                                        {
+                                            "nombre":  "Bloque 4 · ABP: Córners defensivos (zona + marcas) + vuelta a la calma",
+                                            "objetivoTactico":  "Córners defensivos",
+                                            "tipo":  "ABP + Vuelta a la calma",
+                                            "espacio":  "Área grande y frontal (portería fija F11) + estiramientos finales",
+                                            "duracionMin":  10
+                                        }
+                                    ]
+                     },
+                     {
+                         "microcicloId":  "2026-S52",
+                         "fecha":  "2026-12-21",
+                         "dia":  "Lunes",
+                         "objetivoDia":  "Corrección 1-5-2-1-2: salida dinámica desde 3 centrales, amplitud de carrileros y giro por mediocentros",
+                         "tareas":  [
+                                        {
+                                            "nombre":  "Bloque 0 · Pizarra táctica inicial: 1ª vs 2ª parte en 1-5-2-1-2",
+                                            "objetivoTactico":  "Ajuste 1-5-2-1-2",
+                                            "tipo":  "Pizarra inicial",
+                                            "espacio":  "Pizarra / banquillo",
+                                            "duracionMin":  7
+                                        },
+                                        {
+                                            "nombre":  "Bloque 1 · Activación: Doble rondo 5v2 sin porteros con 4 mini-porterías",
+                                            "objetivoTactico":  "Salida y giro entre carrileros",
+                                            "tipo":  "Activación",
+                                            "espacio":  "2 rectángulos paralelos de 22x18 m (con carriles laterales) y 4 mini-porterías en los fondos de cada sector",
+                                            "duracionMin":  12
+                                        },
+                                        {
+                                            "nombre":  "Bloque 2 · Tarea Principal técnica: Control orientado en giro y pared (4 grupos de 4)",
+                                            "objetivoTactico":  "Control orientado en giro y cambio de banda",
+                                            "tipo":  "Tarea técnica / Analítica",
+                                            "espacio":  "4 carriles horizontales paralelos de 26x12 m en campo F7 transversal con 2 picas centrales por carril",
+                                            "duracionMin":  25
+                                        },
+                                        {
+                                            "nombre":  "Bloque 3 · Juego Condicionado 9vs9 en 1-5-2-1 (amplitud + giro x2)",
+                                            "objetivoTactico":  "Amplitud y cambio de orientación",
+                                            "tipo":  "Juego condicionado",
+                                            "espacio":  "Medio campo F11 con portería fija + portería supletoria F11 y carriles laterales marcados",
+                                            "duracionMin":  23
+                                        },
+                                        {
+                                            "nombre":  "Bloque 4 · Vuelta a la calma y feedback táctico",
+                                            "objetivoTactico":  "Feedback 1-5-2-1-2",
+                                            "tipo":  "Vuelta a la calma",
+                                            "espacio":  "Círculo central",
+                                            "duracionMin":  8
+                                        }
+                                    ]
+                     }
+                 ]
 }
